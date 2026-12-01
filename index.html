@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1120">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="云层之上">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+</head><body>
+<title>云层之上</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one-screen portrait app, max 480px. Night-cabin palette, single dark theme by choice (dim cabin, battery). */
+:root{
+  --bg:#0c1120; --bg2:#121a2f; --panel:#18213b; --line:#283456;
+  --ink:#e8ebf4; --mute:#8a93b0; --dim:#5b6584;
+  --amber:#f0b24a; --amber-ink:#1d1405;
+  --atk:#e6705f; --skl:#45b2a7; --pow:#9d8bea;
+  --hp:#de5a56; --blk:#74a9dc; --heal:#6cc58a;
+  --f-disp:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;
+  --f-body:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --f-num:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html{height:100%}
+body{height:100%;margin:0;color:var(--ink);isolation:isolate;font-family:var(--f-body);font-size:14px;
+  background:radial-gradient(140% 55% at 50% -5%,#1c2750 0%,transparent 62%),radial-gradient(90% 40% at 100% 100%,#141d3a 0%,transparent 70%),var(--bg);
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;overflow:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+#app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;position:relative;z-index:1;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation;text-align:inherit}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.eyebrow{margin:0;font-size:11px;letter-spacing:.14em;color:var(--mute)}
+h1,h2{font-family:var(--f-disp);font-weight:700;text-wrap:balance;margin:0}
+h2{font-size:24px}
+.lede{color:var(--mute);line-height:1.65;margin:0;max-width:34em}
+.primary{background:var(--amber);color:var(--amber-ink);font-weight:700;border-radius:12px;padding:14px 18px;text-align:center}
+.ghost{border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);text-align:center}
+.ghost.icon{padding:7px 10px;font-size:15px;line-height:1}
+.wide{width:100%;padding:12px}
+textarea{width:100%;min-height:84px;resize:vertical;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.4 var(--f-num);word-break:break-all}
+textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
+
+/* HUD */
+.hud{display:flex;align-items:center;gap:10px;padding-block:12px 10px;border-bottom:1px solid var(--line);flex:none}
+.hpw{flex:1;min-width:0}
+.hpl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-bottom:5px;gap:8px}
+.hpl b{color:var(--ink);font-size:12px}
+.bar{height:6px;border-radius:3px;background:var(--panel);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hp);transition:width .3s}
+.fl{display:flex;flex-direction:column;align-items:flex-end;font-size:10px;color:var(--mute);letter-spacing:.06em;white-space:nowrap}
+.fl b{color:var(--amber);font-size:13px;letter-spacing:0}
+.hud .ghost{font-size:12px;padding:7px 9px;white-space:nowrap}
+
+/* toons */
+.toon{width:80px;height:80px;display:block;overflow:visible;animation:bob 2.8s ease-in-out infinite}
+.foe:nth-child(2) .toon{animation-delay:-1s}.foe:nth-child(3) .toon{animation-delay:-1.9s}
+.boss .toon{width:112px;height:112px}
+.acting .toon{animation:lunge .5s ease-out}
+.hit .toon{animation:shake .34s,bob 2.8s ease-in-out .34s infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes lunge{40%{transform:translateY(14px) scale(1.08)}}
+@keyframes shake{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+.seal{--hue:var(--amber);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-disp);font-size:22px;font-weight:700;flex:none;
+  color:var(--hue);border:1.5px solid var(--hue);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--hue) 22%,transparent),transparent 70%)}
+
+/* title & end */
+.title{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:16px;padding-block:24px;position:relative;overflow:auto;min-height:0}
+.title h1{font-size:54px;letter-spacing:.06em;line-height:1.05}
+.title h1 span{color:var(--amber)}
+.title .toon{width:96px;height:96px}
+.parade{display:flex;gap:2px;align-items:flex-end}
+.parade .toon{width:52px;height:52px}
+.btns{display:flex;flex-direction:column;gap:10px}
+.btns .ghost{padding:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.stats div{border-top:1px solid var(--line);padding-top:8px}
+.stats dt{font-size:11px;color:var(--mute);letter-spacing:.1em}
+.stats dd{margin:2px 0 0;font-family:var(--f-num);font-size:16px}
+.rules{margin:0;padding-left:18px;color:var(--mute);font-size:12.5px;line-height:1.7;display:grid;gap:4px}
+.warn{margin:0;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);color:var(--ink);font-size:12.5px;line-height:1.6}
+.warn b{color:var(--amber)}
+
+/* map */
+.map,.pane{flex:1;display:flex;flex-direction:column;gap:14px;padding-block:18px;overflow:auto;min-height:0}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.seg i{display:block;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--tc) var(--p),var(--panel) var(--p))}
+.seg span{display:block;font-size:10px;color:var(--dim);margin-top:4px;text-align:center}
+.seg.now span{color:var(--ink)}
+.bigfl{font-family:var(--f-num);font-size:42px;line-height:1;color:var(--ink)}
+.bigfl small{font-size:14px;color:var(--mute);margin-left:6px;font-family:var(--f-body)}
+.miles{display:flex;gap:8px;flex-wrap:wrap}
+.miles span{font-size:11.5px;padding:5px 9px;border-radius:7px;background:var(--bg2);border:1px solid var(--line);color:var(--mute)}
+.miles b{color:var(--ink)}
+.note{margin:0;padding:10px 12px;border-radius:10px;background:var(--panel);color:var(--ink);font-size:13px}
+.nodes{display:grid;gap:10px}
+.node{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);width:100%}
+.node b{display:block;font-size:16px}
+.node small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px;line-height:1.5}
+.node:active{background:var(--panel)}
+.node .toon{width:52px;height:52px;flex:none}
+.n-elite .seal{--hue:var(--atk)} .n-rest .seal{--hue:var(--heal)} .n-event .seal{--hue:var(--pow)} .n-fight .seal{--hue:var(--blk)}
+.n-boss,.n-final{border-color:var(--amber)}
+
+/* cards */
+.card{position:relative;display:flex;flex-direction:column;border-radius:10px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.card .cost{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:var(--amber-ink);font-weight:700;font-size:12px}
+.card.t-atk{--tc:var(--atk)} .card.t-skl{--tc:var(--skl)} .card.t-pow{--tc:var(--pow)} .card.t-sta{--tc:var(--dim)}
+.card.t-sta .cost{background:var(--dim);color:var(--bg)}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--tc)}
+.card .cname{font-family:var(--f-disp);color:var(--ink)}
+.card.up .cname{color:var(--heal)}
+.card .cdesc{margin:0;color:var(--mute);line-height:1.45}
+.card.big{padding:34px 10px 12px;min-height:150px;gap:6px;height:100%}
+.card.big .tband{position:absolute;top:9px;right:8px;font-size:10px;color:var(--tc);letter-spacing:.08em}
+.card.big .cname{font-size:18px}
+.card.big .cdesc{font-size:12.5px}
+.cardbtn{display:block;min-width:0}
+.cardbtn:active .card{border-color:var(--amber)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+
+/* combat */
+.arena{flex:1;display:flex;flex-direction:column;min-height:0}
+.foes{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;padding-block:10px;min-height:210px}
+.foe{position:relative;flex:1 1 0;max-width:150px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:14px;border:1px solid transparent}
+.foe.tgt,.opp.tgt{border-color:color-mix(in srgb,var(--atk) 60%,transparent);background:color-mix(in srgb,var(--atk) 7%,transparent)}
+.foe.dead{opacity:.3}
+.foe .gone{font-size:11px;color:var(--mute)}
+.fname{font-size:13px;font-weight:600;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.fbar{position:relative;width:100%;height:16px;border-radius:8px;background:var(--panel);overflow:hidden}
+.fbar i{position:absolute;inset:0 auto 0 0;background:var(--hp);opacity:.85;transition:width .3s}
+.fbar span{position:relative;display:block;text-align:center;font-size:10.5px;line-height:16px}
+.intent{min-height:24px;display:flex;gap:3px;flex-wrap:wrap;justify-content:center;align-items:center}
+.intent .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+.it{font-size:11.5px;padding:3px 6px;border-radius:6px;background:var(--panel);font-weight:600;white-space:nowrap}
+.it b{font-weight:700;margin-left:2px}
+.it.atk{color:var(--atk)} .it.def{color:var(--blk)} .it.buf{color:var(--amber)} .it.cur{color:var(--pow)} .it.heal{color:var(--heal)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;min-height:20px}
+.chip{font-size:10.5px;padding:2px 6px;border-radius:5px;background:var(--bg2);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip.b{color:var(--blk);border-color:color-mix(in srgb,var(--blk) 40%,transparent)}
+.chip.s{color:var(--amber)} .chip.w{color:var(--pow)} .chip.v{color:var(--atk)} .chip.g{color:var(--heal)}
+.opp{flex:1;max-width:340px;display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--bg2)}
+.opp .toon{width:84px;height:84px;flex:none}
+.oinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.oinfo b{font-size:15px}
+.oinfo small{color:var(--mute);font-size:11.5px}
+.oinfo .chips{justify-content:flex-start}
+
+.me{position:relative;display:flex;align-items:center;gap:10px;padding-block:8px;border-top:1px solid var(--line);flex:none;min-height:68px}
+.me .chips{justify-content:flex-start;flex:1;min-width:0}
+.me.hit{animation:shake .34s}
+.orb{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;align-content:center;background:radial-gradient(circle at 50% 35%,#ffd27a,var(--amber) 60%,#b9781f);color:var(--amber-ink)}
+.orb b{font-family:var(--f-num);font-size:20px;line-height:1}
+.orb small{font-size:9px;font-family:var(--f-num)}
+.orb.empty{background:var(--panel);color:var(--dim)}
+.myblock{font-size:13px;color:var(--blk);font-weight:600;white-space:nowrap}
+
+.detail{flex:none;min-height:62px;padding:9px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:3px}
+.detail b{font-family:var(--f-disp);font-size:15px}
+.detail .dc{color:var(--amber);font-size:12px;font-family:var(--f-num)}
+.detail p{margin:0;color:var(--mute);font-size:12.5px;line-height:1.5}
+.detail .hint{color:var(--amber);font-size:11.5px}
+
+.hand{flex:none;display:flex;gap:7px;overflow-x:auto;padding-block:12px 8px;scrollbar-width:none;margin-inline:-4px;padding-inline:4px}
+.hand::-webkit-scrollbar{display:none}
+.hand.wait{opacity:.5}
+.card.mini{flex:0 0 calc(20% - 5.6px);min-width:64px;height:112px;padding:32px 7px 7px;gap:4px;transition:transform .15s}
+.card.mini .cname{font-size:14px}
+.card.mini .cdesc{font-size:10.5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.card.mini.sel{transform:translateY(-8px);border-color:var(--amber);box-shadow:0 6px 18px -6px color-mix(in srgb,var(--amber) 50%,transparent)}
+.card.mini.off{opacity:.45}
+.emptyhand{flex:1;display:grid;place-items:center;color:var(--dim);font-size:12px;height:112px}
+
+.foot{flex:none;display:flex;align-items:center;gap:8px;padding-block:6px 12px}
+.pile{font-size:11.5px;color:var(--mute);padding:8px 9px;border:1px solid var(--line);border-radius:9px;white-space:nowrap}
+.pile b{color:var(--ink)}
+.endbtn{margin-left:auto;background:var(--amber);color:var(--amber-ink);font-weight:700;border-radius:11px;padding:12px 16px;white-space:nowrap}
+.endbtn:disabled{background:var(--panel);color:var(--mute);opacity:1}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,var(--bg) 96%,transparent);display:flex;justify-content:center;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px))}
+.mbox{width:100%;max-width:448px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mhead b{font-family:var(--f-disp);font-size:18px}
+.msub{margin:0;color:var(--mute);font-size:12px;line-height:1.5}
+.mbox .grid3,.mscroll{overflow-y:auto;min-height:0;padding-bottom:8px}
+.finfo{display:flex;gap:14px;align-items:center}
+.finfo .toon{width:96px;height:96px;flex:none}
+.moves{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.moves li{padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.moves li b{font-family:var(--f-disp);white-space:nowrap}
+.moves li span{color:var(--mute);font-size:12.5px;text-align:right}
+
+/* rarity */
+.card.rar1{--rc:#8a93ab}.card.rar2{--rc:#5fbf7f}.card.rar3{--rc:#5aa8f0}.card.rar4{--rc:#b07cf0}.card.rar5{--rc:#f0a24a}.card.rar6{--rc:#ff5d6c}
+.card[class*="rar"]:not(.rar0){border-color:color-mix(in srgb,var(--rc) 60%,var(--line))}
+.card .rn{color:var(--rc)}
+.card.rar4,.card.rar5{box-shadow:0 0 14px -5px var(--rc)}
+.card.rar6{box-shadow:0 0 18px -4px var(--rc)}
+.card.rar7{--rc:#ffe39a;box-shadow:0 0 16px -3px #ffe39a;background:linear-gradient(160deg,#2a2a3c,var(--panel) 55%)}
+.card.rar8{--rc:#7fe8ff;box-shadow:0 0 18px -3px #7fe8ff;background:linear-gradient(160deg,#16304a,var(--panel) 60%)}
+.card.rar9{--rc:#ffcf5a;box-shadow:0 0 22px -2px #ffcf5a;background:linear-gradient(160deg,#0a0806,#1d160a 60%,#2b2010)}
+.card.rar9 .cdesc{color:#e6d6ae}
+.card.rar7::after,.card.rar8::after,.card.rar9::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:spin 3.2s linear infinite}
+.card.rar7::after{background:conic-gradient(from var(--ang,0deg),#fff7d6,#ffe39a,#c9b27a,#fff,#ffe39a,#fff7d6)}
+.card.rar8::after{background:conic-gradient(from var(--ang,0deg),#7fe8ff,#b07cf0,#6cf0b0,#5aa8f0,#7fe8ff);padding:2px}
+.card.rar9::after{background:conic-gradient(from var(--ang,0deg),#ffcf5a,#1a1206,#ffcf5a,#fff1b8,#1a1206,#ffcf5a);padding:2.5px;animation-duration:2.2s}
+.card.rar6::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--ang,0deg),#ff5d6c,#f0b24a,#6cc58a,#5aa8f0,#b07cf0,#ff5d6c);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:spin 4s linear infinite}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--ang:360deg}}
+.myth{color:#ff8a95!important;border-color:color-mix(in srgb,#ff5d6c 45%,transparent)!important}
+/* credit */
+.credit{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.credit button{color:var(--mute);text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.about{display:grid;gap:10px}
+.about p{margin:0;color:var(--mute);font-size:13px;line-height:1.75}
+.about b{color:var(--ink)}
+/* atlas */
+.atlas{gap:12px}
+.ahead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--mute)}
+.legend .cell{width:22px;margin-left:6px}
+.legend .cell:first-child{margin-left:0}
+.rdot{width:7px;height:7px;border-radius:50%;background:var(--heal);display:inline-block;margin-left:8px}
+.tsec{border:1px solid var(--line);border-radius:14px;padding:12px;background:color-mix(in srgb,var(--bg2) 88%,transparent);display:grid;gap:10px}
+.tsec.cur{border-color:var(--tc);box-shadow:0 0 0 1px color-mix(in srgb,var(--tc) 30%,transparent)}
+.tsec h3{font-family:var(--f-disp);font-size:20px;margin:2px 0 0;color:var(--tc)}
+.tw{margin:2px 0 0;color:var(--mute);font-size:12.5px;line-height:1.5}
+.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.cell{position:relative;aspect-ratio:1;display:grid;place-items:center;border-radius:6px;font:10px var(--f-num);background:var(--panel);color:var(--mute)}
+.cell.c-elite{color:var(--atk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--atk) 55%,transparent);font:700 11px var(--f-disp)}
+.cell.c-boss,.cell.c-final{background:color-mix(in srgb,var(--amber) 28%,var(--panel));color:var(--amber);font:700 11px var(--f-disp)}
+.cell.c-elite::after,.cell.c-boss::after{content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--heal)}
+.cell.done{opacity:.35}
+.cell.now{outline:2px solid var(--amber);outline-offset:1px;color:var(--ink);opacity:1}
+.beasts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.beast{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);text-align:center;min-width:0}
+.beast .toon{width:54px;height:54px}
+.beast b{font-size:12.5px}
+.beast small{font-size:10.5px;color:var(--mute)}
+.tlib{margin:0;font-size:11.5px;color:var(--mute);line-height:1.6}
+.tlib span{color:var(--ink);margin-right:6px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.facts div{padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)}
+.facts dt{font-size:11px;color:var(--mute)}
+.facts dd{margin:2px 0 0;font-size:13px}
+.nova{width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,rgba(255,250,230,.95),rgba(255,210,122,.5) 40%,transparent 70%);animation:nova .9s ease-out both}
+@keyframes nova{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(12)}}
+/* effects layer */
+#fxl{position:fixed;inset:0;pointer-events:none;z-index:15;overflow:hidden}
+.vx{position:fixed;transform:translate(-50%,-50%);pointer-events:none}
+.vn{font-family:var(--f-num);font-weight:700;font-size:18px;white-space:nowrap;text-shadow:0 1px 6px #000;animation:rise .95s ease-out calc(var(--k)*90ms) both}
+.vn.n-dmg{color:#ff8a7a}.vn.n-blk{color:var(--blk);font-size:14px}.vn.n-heal{color:var(--heal)}.vn.n-buf{color:var(--amber);font-size:14px}.vn.n-cur{color:#c3b4ff;font-size:14px}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,calc(var(--k)*17px))}15%{opacity:1}100%{opacity:0;transform:translate(-50%,calc(var(--k)*17px - 36px))}}
+.slash{width:120px;height:5px;border-radius:3px;background:linear-gradient(90deg,transparent,#fff 45%,#ffe2a8 55%,transparent);animation:slash .42s ease-out both}
+.slash.thick{height:9px;width:160px}
+.slash.red{width:80px;background:linear-gradient(90deg,transparent,#ff7a6a,transparent)}
+@keyframes slash{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--r)) scaleX(.1)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--r)) scaleX(1.15)}}
+.ring{width:30px;height:30px;border-radius:50%;border:3px solid #ffd27a;animation:ring .6s ease-out both}
+.ring.big{border-width:5px;border-color:#ff9a4a}
+.ring.amber{border-color:var(--amber)}
+@keyframes ring{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
+.sweep{border-radius:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55) 50%,transparent);animation:sweep .55s ease-out both}
+.sweep.fire{background:linear-gradient(90deg,transparent,rgba(255,140,60,.65) 50%,transparent)}
+@keyframes sweep{0%{opacity:0;transform:translate(-110%,-50%) skewX(-20deg)}30%{opacity:1}100%{opacity:0;transform:translate(10%,-50%) skewX(-20deg)}}
+.meteor{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c4,#ff9a4a 55%,#c2451e);box-shadow:0 0 24px #ff9a4a;animation:meteor .4s ease-in both}
+@keyframes meteor{0%{transform:translate(-220px,-280px) scale(.5)}100%{transform:translate(-50%,-50%) scale(1.2)}}
+.shield{width:100px;height:100px;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:radial-gradient(circle,transparent 42%,rgba(116,169,220,.8) 68%,transparent 71%);animation:pop .7s ease-out both}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}35%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+.spark{width:7px;height:7px;background:var(--amber);animation:rise2 1s ease-out both}
+.plus{color:var(--heal);font:700 20px var(--f-num);animation:rise2 1s ease-out both}
+@keyframes rise2{0%{opacity:0;transform:translate(-50%,0) rotate(45deg)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-72px) rotate(45deg)}}
+.plus{animation-name:rise3}
+@keyframes rise3{0%{opacity:0;transform:translate(-50%,0)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-72px)}}
+.curse{width:72px;height:72px;border-radius:50%;border:3px dashed var(--pow);animation:curse .85s ease-out both}
+.curse.grey{border-color:#9aa0b5}
+@keyframes curse{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(0)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(240deg)}}
+.fly{width:18px;height:26px;border-radius:3px;background:var(--panel);border:1.5px solid var(--amber);animation:fly .7s ease-out both}
+@keyframes fly{0%{opacity:0;transform:translate(-50%,-50%)}30%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-110%)}}
+.bolt{width:40px;height:150px;transform:translate(-50%,-100%);animation:flick .45s steps(2) both}
+.bolt svg{width:100%;height:100%;display:block}
+@keyframes flick{0%,40%,80%{opacity:1}20%,60%,100%{opacity:0}}
+.hurt{width:100vw;height:100vh;transform:none;box-shadow:inset 0 0 90px rgba(222,90,86,.6);animation:fade .55s ease-out both}
+@keyframes fade{0%{opacity:1}100%{opacity:0}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.vn{opacity:1}}
+@media (max-height:660px){.foes{min-height:180px}.toon{width:58px;height:58px}.boss .toon{width:80px;height:80px}.card.mini{height:100px}}
+/* v4 additions */
+.chg{color:var(--heal);font-weight:700}
+.wsbar .msub{line-height:1.55}
+.miles2{color:var(--amber)!important}
+.me .avatar{width:56px;height:56px;flex:none;margin:-6px -4px -2px -6px}
+.me.hit .avatar{animation:shake .34s}
+.xp{grid-template-columns:auto 1fr;align-items:center;column-gap:10px}
+.xp .avatar{width:52px;height:52px;grid-row:span 2}
+.hud .ghost.icon{padding:7px 8px}
+.hud .ghost.icon.off{color:var(--dim);text-decoration:line-through}
+.title>:first-child{margin-top:auto}.title>:last-child{margin-bottom:auto}
+.foes.many{flex-wrap:wrap;align-content:center;gap:2px 4px}
+.foes.many .foe{flex:0 0 calc(33.333% - 4px);max-width:none;padding:4px 2px;gap:3px}
+.foes.many .toon{width:50px;height:50px}
+.foes.many .boss .toon,.foes.many .foe.boss .toon{width:60px;height:60px}
+.foes.many .fname{font-size:11px}
+.foes.many .fbar{height:13px}.foes.many .fbar span{font-size:9.5px;line-height:13px}
+.foes.many .it{font-size:10px;padding:2px 4px}
+.foes.many .chip{font-size:9.5px;padding:1px 4px}
+.it.mag{color:#c3a6ff}.it.wd{color:#b59cff}
+.chip.m{color:#b59cff;border-color:color-mix(in srgb,#b59cff 40%,transparent)}
+.chip.r{color:var(--ink);background:var(--panel)}
+.defs{display:flex;flex-direction:column;gap:2px;white-space:nowrap}
+.myward{font-size:13px;color:#b59cff;font-weight:600}
+.dtag{position:absolute;top:7px;right:6px;font-size:10px;font-weight:700;padding:1px 4px;border-radius:4px;line-height:1.3}
+.dtag.p{color:var(--atk);background:color-mix(in srgb,var(--atk) 16%,transparent)}
+.dtag.m{color:#c3a6ff;background:color-mix(in srgb,#b07cf0 20%,transparent)}
+.card.big .dtag{position:static}
+.limtag{position:absolute;top:7px;right:5px;font-size:9.5px;color:var(--amber);background:var(--bg2);padding:1px 4px;border-radius:4px}
+.cfoot{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim)}
+.own{display:block;font-size:10.5px;color:var(--amber);margin-top:4px}
+.card.rar0{--rc:#5b6584}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2 .ghost{padding:11px 8px;font-size:13px}
+.miles.dim span{color:var(--dim)}
+.xp{display:grid;gap:5px}
+.xpl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.xpl b{color:var(--amber);font-size:14px}
+.xpbar i{background:var(--amber)}
+.tiers{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:8px}
+.tiers i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--tc) var(--p),var(--panel) var(--p))}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{padding:9px;border-radius:9px;text-align:center;color:var(--mute);font-weight:600}
+.tabs button.on{background:var(--panel);color:var(--ink)}
+.lede.small{font-size:12.5px}
+.ws{padding-bottom:0}
+.wsgrid{padding-bottom:4px}
+.cardbtn.picked .card{outline:2px solid var(--amber);outline-offset:1px}
+.wsbar{position:sticky;bottom:0;margin-inline:-2px;padding:12px 2px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -10px 18px -8px var(--bg);display:grid;gap:8px}
+.wsbar p{margin:0}
+.wsbar .primary{padding:12px}
+.tsec.col{display:flex;align-items:center;gap:10px;text-align:left;width:100%;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:color-mix(in srgb,var(--bg2) 88%,transparent)}
+.tsec.col .tn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--f-num);color:var(--bg);background:var(--tc);flex:none}
+.tsec.col .ti{flex:1;min-width:0}.tsec.col .ti b{display:block;color:var(--tc);font-family:var(--f-disp)}.tsec.col .ti small{color:var(--mute);font-size:11.5px}
+.tsec.col .tt{display:flex;gap:0}.tsec.col .tt .toon{width:30px;height:30px;animation:none}
+.cell.c-warden{background:color-mix(in srgb,var(--blk) 26%,var(--panel));color:var(--blk);font:700 11px var(--f-disp)}
+.cell.c-lord,.cell.c-final{background:color-mix(in srgb,var(--amber) 28%,var(--panel));color:var(--amber);font:700 11px var(--f-disp)}
+.cell.c-warden::after,.cell.c-lord::after{content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--heal)}
+.cells{gap:3px}.cell{font-size:9px;border-radius:5px}
+.beasts .toon{width:48px;height:48px}
+.vn.n-mdmg{color:#d6a2ff}.vn.n-wd{color:#b59cff;font-size:14px}
+.ring.violet{border-color:#b59cff}
+.spark.violet{background:#c3a6ff;width:10px;height:10px}
+.shield.violet{background:radial-gradient(circle,transparent 42%,rgba(181,156,255,.85) 68%,transparent 71%)}
+</style>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="app"></div>
+<div id="fxl" aria-hidden="true"></div>
+
+<script>
+(function(){
+"use strict";
+const SAVE='ycs-save-v4',STATS='ycs-stats-v2',PSAVE='ycs-pvp-v4';
+const load=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const drop=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const FAST=!!window.__YCS_FAST__;
+
+let S=null,P=null,M=null,CUR=null,screen='title',pv='lobby',busy=false,SEL=-1,confirmNew=false,confirmExit=false,VQ=[],NET=null,mySeat=0,ATLAS=false,ABIO=0,WS=null;
+const MAXF=999,PVPHP=80,DRAFT=6;
+
+/* ---------- Balance knobs (tuned by simulation) ---------- */
+const BAL={hpA:18,hpB:1.6,hpC:.002,dmS:.0175,dmQ:.00007,lvHpA:4,lvHpB:10,hpBoon:6,hpBoonF:150,vitBoon:20,eMax:5,dMax:7,eliteL:10,wardL:10,wardK:1.4,wardD:.7,lordL:15,lordK:1.8,lordD:.75,finL:1040,finK:2.4,finD:.8,
+ xpBase:30,xpStep:10,tierG:.066,fuseA:0,fuseB:2.6,cryK:80,upBase:10};
+const hpCurve=L=>BAL.hpA+BAL.hpB*L+BAL.hpC*L*L;
+const dmOf=L=>1+BAL.dmS*L+BAL.dmQ*L*L;
+
+/* ---------- RNG (seeded, saved with each run/match) ---------- */
+function rnd(){CUR.rs=(CUR.rs+0x6D2B79F5)|0;let t=CUR.rs;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const pick=a=>a[Math.floor(rnd()*a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function wpick(items){const tot=items.reduce((s,x)=>s+x.w,0);let r=rnd()*tot;for(const x of items){if((r-=x.w)<0)return x}return items[items.length-1]}
+const seed=()=>(Date.now()^Math.floor(Math.random()*1e9))|0;
+const fmt=n=>n>=10000?(n/1000).toFixed(n>=100000?0:1)+'k':String(n);
+
+/* ---------- Battle helpers (shared by solo and versus) ---------- */
+const BB=()=>screen==='pvp'?(P&&P.B):(S&&S.cb);
+const me=x=>BB().f[x.me];
+function foesOf(i){const B=BB();if(B.mode==='pvp')return B.f[1-i].hp>0?[1-i]:[];if(i===0)return B.f.map((f,k)=>k>0&&f.hp>0?k:-1).filter(k=>k>0);return B.f[0].hp>0?[0]:[]}
+function calc(b,s,t,dt){let d=b+(dt==='m'?(s.st.int||0):(s.st.str||0))-(s.st.sap||0);if(s.st.weak>0)d*=.75;if(t.st.vul>0)d*=1.5;const rs=t.res&&t.res[dt];if(rs)d*=1-rs;return Math.max(0,Math.floor(d))}
+function hurt(ti,d,src,dt,pierce){const B=BB(),t=B.f[ti];if(t.hp<=0)return 0;const key=dt==='m'?'ward':'block';const b=pierce&&dt==='p'?0:Math.min(t[key]||0,d);t[key]-=b;const r=d-b;t.hp=Math.max(0,t.hp-r);
+ num(ti,r?'-'+r:(dt==='m'?'结界':'格挡'),r?(dt==='m'?'mdmg':'dmg'):(dt==='m'?'wd':'blk'));
+ if(t.hp<=0&&t.st.phoenix){const pc=t.st.phoenix>1?t.st.phoenix/100:.4;t.st.phoenix=0;t.hp=Math.round(t.max*pc);num(ti,'涅槃','heal');vfx('nova',ti);if(t.st.phx){t.block+=t.st.phx;t.ward+=t.st.phx;t.st.phx=0}}
+ const rf=(dt==='p'||t.st.thornsM?(t.st.thorns||0):0)+(t.st.rf||0);if(src!=null&&rf&&B.f[src].hp>0)hurt(src,rf,null,'p');return r}
+function hit(x,ti,base){const t=BB().f[ti];if(!t||t.hp<=0)return 0;return hurt(ti,calc(base+(x.na||0),me(x),t,x.dt),x.me,x.dt,x.pierce)}
+function atk(x,base,n){n=n||1;let s=0;for(let k=0;k<n;k++)s+=hit(x,x.tgt,base);return s}
+function atkAll(x,base){let s=0;foesOf(x.me).forEach(i=>s+=hit(x,i,base));return s}
+function atkRand(x,base,n){let s=0;for(let k=0;k<n;k++){const fs=foesOf(x.me);if(!fs.length)break;const i=pick(fs);vfx('bolt',i);s+=hit(x,i,base)}return s}
+function blk(x,n){me(x).block+=n;num(x.me,'+'+n,'blk')}
+function wrd(x,n){me(x).ward+=n;num(x.me,'+'+n+' 结界','wd')}
+function deb(x,k,n,ti){ti=ti==null?x.tgt:ti;const t=BB().f[ti];if(!t||t.hp<=0)return;t.st[k]=(t.st[k]||0)+n;num(ti,({weak:'虚弱 ',vul:'易伤 ',sap:'震慑 −'})[k]+n,'cur')}
+function debAll(x,k,n){foesOf(x.me).forEach(i=>deb(x,k,n,i))}
+const BUFFN={na:'蓄势',rf:'反伤',str:'力量',int:'法强',plate:'坚甲',runes:'符文',thorns:'荆棘',draw:'风眼',regen:'再生',tempo:'蓄能',static:'静电',phoenix:'涅槃'};
+function buff(x,k,n){const st=me(x).st;st[k]=(st[k]||0)+n;num(x.me,BUFFN[k]+' +'+n,'buf')}
+function healF(i,n){const f=BB().f[i],b=f.hp;f.hp=Math.min(f.max,f.hp+n);if(f.hp>b){num(i,'+'+(f.hp-b),'heal');vfx('heal',i)}}
+const heal=(x,n)=>healF(x.me,n);
+function lose(x,n){const m=me(x);m.hp=Math.max(1,m.hp-n);num(x.me,'-'+n,'dmg')}
+const drawC=(x,n)=>drawH(me(x),n);
+const gainE=(x,n)=>{me(x).energy+=n};
+/* drawing skips a card whose per-turn limit is already filled by copies in hand or played this turn; it goes to the bottom of the pile */
+function drawH(h,n){for(let k=0;k<n;k++){let tries=h.draw.length+h.disc.length+1,got=false;
+ while(tries-->0){if(!h.draw.length){if(!h.disc.length)break;h.draw=shuffle(h.disc);h.disc=[]}
+  const c=h.draw[h.draw.length-1],d=CARDS[c.id];
+  if(!d.un&&((h.used&&h.used[c.id])||0)+h.hand.filter(x=>x.id===c.id).length>=limOf(c.id)){h.draw.pop();h.draw.unshift(c);continue}
+  if(h.hand.length>=10)break;h.hand.push(h.draw.pop());got=true;break}
+ if(!got)break}}
+function decay(st){['weak','vul'].forEach(k=>{if(st[k]>0)st[k]--});st.sap=0}
+
+/* ---------- Player cards: one pool for solo and versus. ----------
+ Each card has a main job, and both level (+N) and quality (品质) grow that job first:
+  MP = main stat (damage on attacks, 格挡/结界 on defence, the key number on skills and powers): +~30% per level, and a big multiplier per quality step
+  SP = side stat (e.g. a little 格挡 on an attack card): grows slowly
+  CN = counts (hits, cards drawn, energy, debuff stacks): step up at set levels and, more often, at higher quality
+ Every quality step above a card's natural rarity also unlocks a "质变" listed on the card (extra hits, piercing, cross-defence, extra energy...). */
+let QB=0;
+const PQ=()=>1+.7*QB+.05*QB*QB;
+const MP=(b,l)=>Math.round((b+Math.max(l||0,Math.round(b*.3*(l||0))))*PQ());
+const SP=(b,l)=>Math.round((b+Math.floor((l||0)/2))*(1+.2*QB));
+const CN=(b,l,ev,qd)=>b+(ev?Math.floor((l||0)/ev):0)+(qd?Math.floor((QB+qd-1)/qd):0);
+const hitsQ=(b,qd)=>b+Math.floor(QB/qd);
+/* text helpers */
+const xT=n=>n>1?`，${['','','两','三','四','五','六','七','八','九','十'][n]||(n+' ')}次`:'';
+const cross=(v,k)=>QB>=2?`，并获得 ${Math.round(v*.4)} ${k}`:'';
+const CARDS={
+ strike:{n:'斩击',t:'atk',dt:'p',c:1,r:0,tg:1,v:'slash',d:l=>`造成 ${MP(6,l)} 物理伤害${xT(hitsQ(1,3))}`,f:x=>atk(x,MP(6,x.lv),hitsQ(1,3))},
+ spark:{n:'火花',t:'atk',dt:'m',c:1,r:0,tg:1,v:'zap',d:l=>`造成 ${MP(6,l)} 魔法伤害${xT(hitsQ(1,3))}`,f:x=>atk(x,MP(6,x.lv),hitsQ(1,3))},
+ defend:{n:'守势',t:'skl',c:1,r:0,k:'blk',v:'shield',d:l=>`获得 ${MP(5,l)} 格挡${cross(MP(5,l),'结界')}`,f:x=>{const v=MP(5,x.lv);blk(x,v);if(QB>=2)wrd(x,Math.round(v*.4))}},
+ amulet:{n:'护符',t:'skl',c:1,r:0,k:'wd',v:'ward',d:l=>`获得 ${MP(5,l)} 结界${cross(MP(5,l),'格挡')}`,f:x=>{const v=MP(5,x.lv);wrd(x,v);if(QB>=2)blk(x,Math.round(v*.4))}},
+ bash:{n:'重击',t:'atk',dt:'p',c:2,r:0,tg:1,v:'heavy',d:l=>`造成 ${MP(8,l)} 物理伤害，施加 ${CN(2,l,6,2)} 易伤`,f:x=>{atk(x,MP(8,x.lv));deb(x,'vul',CN(2,x.lv,6,2))}},
+ cleave:{n:'横扫',t:'atk',dt:'p',c:1,r:1,v:'sweep',d:l=>`对所有敌人造成 ${MP(7,l)} 物理伤害${xT(hitsQ(1,3))}${QB>=2?`，施加 1 虚弱`:''}`,f:x=>{for(let k=0;k<hitsQ(1,3);k++)atkAll(x,MP(7,x.lv));if(QB>=2)debAll(x,'weak',1)}},
+ twin:{n:'连斩',t:'atk',dt:'p',c:1,r:1,tg:1,v:'multi',vn:2,d:l=>`造成 ${MP(5,l)} 物理伤害${xT(CN(2,0,0,2))}`,f:x=>atk(x,MP(5,x.lv),CN(2,0,0,2))},
+ quick:{n:'疾刺',t:'atk',dt:'p',c:0,r:1,tg:1,lim:1,v:'slash',d:l=>`造成 ${MP(4,l)} 物理伤害，抽 ${CN(1,0,0,2)} 张牌`,f:x=>{atk(x,MP(4,x.lv));drawC(x,CN(1,0,0,2))}},
+ icicle:{n:'冰锥',t:'atk',dt:'m',c:1,r:1,tg:1,v:'zap',d:l=>`造成 ${MP(7,l)} 魔法伤害，施加 ${CN(1,l,6,2)} 虚弱`,f:x=>{atk(x,MP(7,x.lv));deb(x,'weak',CN(1,x.lv,6,2))}},
+ shrug:{n:'卸力',t:'skl',c:1,r:1,k:'blk',v:'shield',d:l=>`获得 ${MP(7,l)} 格挡，抽 ${CN(1,0,0,3)} 张牌`,f:x=>{blk(x,MP(7,x.lv));drawC(x,CN(1,0,0,3))}},
+ barrier:{n:'法障',t:'skl',c:1,r:1,k:'wd',v:'ward',d:l=>`获得 ${MP(9,l)} 结界${cross(MP(9,l),'格挡')}`,f:x=>{const v=MP(9,x.lv);wrd(x,v);if(QB>=2)blk(x,Math.round(v*.4))}},
+ flurry:{n:'疾风步',t:'skl',c:0,r:1,lim:1,k:'blk',v:'shield',d:l=>`获得 ${MP(3,l)} 格挡和 ${MP(3,l)} 结界`,f:x=>{blk(x,MP(3,x.lv));wrd(x,MP(3,x.lv))}},
+ clarity:{n:'清明',t:'skl',c:1,r:1,lim:1,v:'draw',d:l=>`抽 ${CN(2,l,6,2)} 张牌；下一张攻击牌每段伤害 +${MP(2,l)}`,f:x=>{drawC(x,CN(2,x.lv,6,2));buff(x,'na',MP(2,x.lv))}},
+ parry:{n:'招架',t:'skl',c:1,r:2,tg:1,k:'blk',v:'shield',d:l=>`获得 ${MP(7,l)} 格挡，目标 ${CN(1,l,6,2)} 虚弱`,f:x=>{blk(x,MP(7,x.lv));deb(x,'weak',CN(1,x.lv,6,2))}},
+ combo:{n:'乱舞',t:'atk',dt:'p',c:1,r:2,tg:1,v:'multi',vn:4,d:l=>`造成 ${MP(2,l)} 物理伤害${xT(CN(4,0,0,2))}`,f:x=>atk(x,MP(2,x.lv),CN(4,0,0,2))},
+ heavy:{n:'破甲',t:'atk',dt:'p',c:2,r:2,tg:1,v:'heavy',d:l=>`造成 ${MP(15,l)} 物理伤害${QB>=1?'，无视格挡':''}${xT(hitsQ(1,4))}`,f:x=>{x.pierce=QB>=1;atk(x,MP(15,x.lv),hitsQ(1,4))}},
+ missiles:{n:'奥术飞弹',t:'atk',dt:'m',c:1,r:2,tg:1,v:'multi',vn:3,d:l=>`造成 ${MP(3,l)} 魔法伤害${xT(CN(3,0,0,2))}`,f:x=>atk(x,MP(3,x.lv),CN(3,0,0,2))},
+ guard:{n:'坚守',t:'skl',c:1,r:2,k:'blk',v:'shield',d:l=>`获得 ${MP(6,l)} 格挡，下回合再获得 ${MP(6,l)}${cross(MP(6,l),'结界')}`,f:x=>{const v=MP(6,x.lv);blk(x,v);const st=me(x).st;st.nb=(st.nb||0)+v;if(QB>=2)wrd(x,Math.round(v*.4))}},
+ purge:{n:'净化',t:'skl',c:1,r:2,k:'wd',v:'heal',d:l=>`清除自身虚弱与易伤，回复 ${MP(3,l)} 生命，获得 ${MP(5,l)} 结界`,f:x=>{const m=me(x);m.st.weak=0;m.st.vul=0;heal(x,MP(3,x.lv));wrd(x,MP(5,x.lv))}},
+ mirror:{n:'镜盾',t:'skl',c:2,r:2,k:'blk',v:'shield',d:l=>`获得 ${MP(9,l)} 格挡和 ${MP(9,l)} 结界${QB>=2?'；下回合开始时不清空':''}`,f:x=>{blk(x,MP(9,x.lv));wrd(x,MP(9,x.lv));if(QB>=2)me(x).st.keep=1}},
+ blood:{n:'燃血',t:'skl',c:0,r:2,lim:1,v:'energy',d:l=>`失去 3 生命，获得 ${Math.min(5,CN(2,l,8,2))} 能量；下一张攻击牌每段伤害 +${MP(3,l)}`,f:x=>{lose(x,3);gainE(x,Math.min(5,CN(2,x.lv,8,2)));buff(x,'na',MP(3,x.lv))}},
+ firebolt:{n:'炎爆',t:'atk',dt:'m',c:2,r:2,tg:1,v:'heavy',d:l=>`造成 ${MP(14,l)} 魔法伤害，其他敌人受到 ${MP(5,l)}${QB>=2?'，全体 1 易伤':''}`,f:x=>{atk(x,MP(14,x.lv));foesOf(x.me).forEach(i=>{if(i!==x.tgt)hit(x,i,MP(5,x.lv))});if(QB>=2)debAll(x,'vul',1)}},
+ shock:{n:'震慑',t:'skl',c:1,r:3,v:'curse',d:l=>`所有敌人 ${CN(2,l,6,2)} 虚弱、${CN(1,l,6,2)} 易伤，下次出手每段伤害 −${MP(3,l)}`,f:x=>{debAll(x,'weak',CN(2,x.lv,6,2));debAll(x,'vul',CN(1,x.lv,6,2));debAll(x,'sap',MP(3,x.lv))}},
+ uppercut:{n:'上勾拳',t:'atk',dt:'p',c:2,r:3,tg:1,v:'heavy',d:l=>`造成 ${MP(13,l)} 物理伤害${xT(hitsQ(1,3))}，目标 ${CN(1,l,6,2)} 虚弱、${CN(1,l,6,2)} 易伤`,f:x=>{atk(x,MP(13,x.lv),hitsQ(1,3));deb(x,'weak',CN(1,x.lv,6,2));deb(x,'vul',CN(1,x.lv,6,2))}},
+ execute:{n:'处决',t:'atk',dt:'p',c:2,r:3,tg:1,v:'heavy',d:l=>`造成 ${MP(11,l)} 物理伤害；目标生命低于 ${Math.min(80,50+5*QB)}% 时伤害${QB>=3?'三倍':'翻倍'}`,f:x=>{const t=BB().f[x.tgt];atk(x,MP(11,x.lv)*(t.hp*100<t.max*Math.min(80,50+5*QB)?(QB>=3?3:2):1))}},
+ shield:{n:'盾击',t:'atk',dt:'p',c:1,r:3,tg:1,lim:1,v:'heavy',d:l=>`造成等同于当前格挡${QB>=1?'与结界之和':'值'}的物理伤害（最多 ${MP(20,l)}）`,f:x=>{const m=me(x);atk(x,Math.min(m.block+(QB>=1?m.ward:0),MP(20,x.lv)))}},
+ chain:{n:'连锁闪电',t:'atk',dt:'m',c:1,r:3,v:'none',d:l=>`随机敌人受到 ${MP(5,l)} 魔法伤害${xT(CN(3,0,0,2))}`,f:x=>atkRand(x,MP(5,x.lv),CN(3,0,0,2))},
+ focus:{n:'气沉',t:'pow',c:1,r:3,v:'buff',d:l=>`获得 ${2+Math.floor(((l||0)+1)/2)+QB} 力量（物理伤害每段增加）和 ${SP(4,l)} 格挡`,f:x=>{buff(x,'str',2+Math.floor((x.lv+1)/2)+QB);blk(x,SP(4,x.lv))}},
+ meditate:{n:'冥想',t:'pow',c:1,r:3,v:'buff',d:l=>`获得 ${2+Math.floor(((l||0)+1)/2)+QB} 法强（魔法伤害每段增加）和 ${SP(4,l)} 结界`,f:x=>{buff(x,'int',2+Math.floor((x.lv+1)/2)+QB);wrd(x,SP(4,x.lv))}},
+ armor:{n:'坚甲',t:'pow',c:1,r:3,v:'buff',d:l=>`每回合结束时获得 ${MP(3,l)} 格挡${QB>=2?`和 ${Math.round(MP(3,l)*.5)} 结界`:''}`,f:x=>{buff(x,'plate',MP(3,x.lv));if(QB>=2)buff(x,'runes',Math.round(MP(3,x.lv)*.5))}},
+ runes:{n:'符文',t:'pow',c:1,r:3,v:'buff',d:l=>`每回合结束时获得 ${MP(3,l)} 结界${QB>=2?`和 ${Math.round(MP(3,l)*.5)} 格挡`:''}`,f:x=>{buff(x,'runes',MP(3,x.lv));if(QB>=2)buff(x,'plate',Math.round(MP(3,x.lv)*.5))}},
+ thorns:{n:'荆棘',t:'pow',c:1,r:3,v:'buff',d:l=>`每次受到${QB>=2?'攻击（物理或魔法）':'物理攻击'}，反弹 ${MP(3,l)} 伤害`,f:x=>{buff(x,'thorns',MP(3,x.lv));if(QB>=2)me(x).st.thornsM=1}},
+ rush:{n:'冲劲',t:'skl',c:0,r:3,ex:1,lim:1,v:'energy',d:l=>`获得 ${CN(1,0,0,3)} 能量，抽 ${Math.min(5,CN(1,l,4,2))} 张牌；下一张攻击牌每段伤害 +${MP(3,l)}。消耗`,f:x=>{gainE(x,CN(1,0,0,3));drawC(x,Math.min(5,CN(1,x.lv,4,2)));buff(x,'na',MP(3,x.lv))}},
+ drain:{n:'汲取',t:'atk',dt:'m',c:2,r:4,ex:1,v:'sweep',d:l=>`对所有敌人造成 ${MP(7,l)} 魔法伤害${xT(hitsQ(1,3))}，回复等量生命。消耗`,f:x=>{let s=0;for(let k=0;k<hitsQ(1,3);k++)s+=atkAll(x,MP(7,x.lv));heal(x,s)}},
+ storm:{n:'断空',t:'atk',dt:'p',c:3,cu:2,r:4,tg:1,v:'heavy',d:l=>`造成 ${MP(24,l)} 物理伤害；目标若有易伤，再造成 ${QB>=2?'两':'一'}次`,f:x=>{const v=BB().f[x.tgt].st.vul>0;atk(x,MP(24,x.lv));if(v)atk(x,MP(24,x.lv),QB>=2?2:1)}},
+ eye:{n:'风眼',t:'pow',c:2,cu:1,r:4,cap:1,v:'buff',d:l=>`每回合多抽 ${CN(1,0,0,3)} 张牌；打出时回复 ${MP(4,l)} 生命`,f:x=>{buff(x,'draw',CN(1,0,0,3));heal(x,MP(4,x.lv))}},
+ regen:{n:'再生',t:'pow',c:2,r:4,v:'buff',d:l=>`每回合结束时回复 ${MP(2,l)} 生命`,f:x=>buff(x,'regen',MP(2,x.lv))},
+ whirl:{n:'旋刃风暴',t:'atk',dt:'p',c:2,r:4,v:'sweep',d:l=>`对所有敌人造成 ${MP(5,l)} 物理伤害${xT(CN(3,0,0,2))}`,f:x=>{for(let k=0;k<CN(3,0,0,2);k++)atkAll(x,MP(5,x.lv))}},
+ static:{n:'静电场',t:'pow',c:2,cu:1,r:4,v:'buff',d:l=>`每回合开始时对所有敌人造成 ${MP(4,l)} 魔法伤害${QB>=2?'，并施加 1 虚弱':''}`,f:x=>{buff(x,'static',MP(4,x.lv));if(QB>=2)me(x).st.staticW=1}},
+ bulwark:{n:'不动壁垒',t:'skl',c:2,r:4,k:'blk',v:'shield',d:l=>`获得 ${MP(18,l)} 格挡${cross(MP(18,l),'结界')}；下回合开始时格挡与结界不清空`,f:x=>{const v=MP(18,x.lv);blk(x,v);if(QB>=2)wrd(x,Math.round(v*.4));me(x).st.keep=1}},
+ blizzard:{n:'暴风雪',t:'atk',dt:'m',c:2,r:4,v:'storm',d:l=>`对所有敌人造成 ${MP(10,l)} 魔法伤害${xT(hitsQ(1,3))}，施加 ${CN(1,l,6,2)} 虚弱`,f:x=>{for(let k=0;k<hitsQ(1,3);k++)atkAll(x,MP(10,x.lv));debAll(x,'weak',CN(1,x.lv,6,2))}},
+ meteor:{n:'陨星',t:'atk',dt:'m',c:3,r:5,v:'meteor',d:l=>`对所有敌人造成 ${MP(20,l)} 魔法伤害${xT(hitsQ(1,3))}${QB>=1?'，施加 1 易伤':''}`,f:x=>{for(let k=0;k<hitsQ(1,3);k++)atkAll(x,MP(20,x.lv));if(QB>=1)debAll(x,'vul',1)}},
+ tempo:{n:'蓄能',t:'pow',c:3,cu:2,r:5,cap:1,v:'buff',d:l=>`每回合开始时多获得 ${CN(1,0,0,3)} 能量；打出时回复 ${MP(5,l)} 生命`,f:x=>{buff(x,'tempo',CN(1,0,0,3));heal(x,MP(5,x.lv))}},
+ phoenix:{n:'涅槃',t:'pow',c:3,cu:2,r:5,cap:1,v:'buff',d:l=>`本场战斗首次生命归零时，改为回复至 ${Math.min(100,40+2*(l||0)+5*QB)}% 生命，并获得 ${MP(10,l)} 格挡与结界`,f:x=>{buff(x,'phoenix',Math.min(100,40+2*x.lv+5*QB));me(x).st.phx=MP(10,x.lv)}},
+ wrathg:{n:'雷神之怒',t:'atk',dt:'m',c:3,r:5,v:'storm',d:l=>`对所有敌人造成 ${MP(12,l)} 魔法伤害${xT(CN(2,0,0,2))}，施加 ${CN(2,l,6,2)} 易伤`,f:x=>{for(let k=0;k<CN(2,0,0,2);k++)atkAll(x,MP(12,x.lv));debAll(x,'vul',CN(2,x.lv,6,2))}},
+ timewarp:{n:'时间回溯',t:'skl',c:1,r:5,ex:1,lim:1,v:'energy',d:l=>`抽 ${Math.min(7,CN(4,l,8,2))} 张牌，获得 ${Math.min(6,CN(2,l,6,2))} 能量；下一张攻击牌每段伤害 +${MP(5,l)}。消耗`,f:x=>{drawC(x,Math.min(7,CN(4,x.lv,8,2)));gainE(x,Math.min(6,CN(2,x.lv,6,2)));buff(x,'na',MP(5,x.lv))}},
+ aegis:{n:'圣盾',t:'skl',c:2,r:5,k:'blk',v:'shield',d:l=>`获得 ${MP(20,l)} 格挡和 ${MP(20,l)} 结界；下回合开始时不清空`,f:x=>{blk(x,MP(20,x.lv));wrd(x,MP(20,x.lv));me(x).st.keep=1}},
+ genesis:{n:'天穹',t:'atk',dt:'m',c:4,cu:3,r:6,v:'nova',d:l=>`对所有敌人造成 ${MP(40,l)} 魔法伤害${xT(hitsQ(1,3))}，获得 ${SP(30,l)} 格挡与结界`,f:x=>{for(let k=0;k<hitsQ(1,3);k++)atkAll(x,MP(40,x.lv));blk(x,SP(30,x.lv));wrd(x,SP(30,x.lv))}},
+ avatar:{n:'云神化身',t:'pow',c:3,cu:2,r:6,cap:1,v:'nova',d:l=>`获得 ${5+(l||0)+2*QB} 力量与法强；每回合多 ${CN(1,0,0,3)} 能量、多抽 ${CN(1,0,0,3)} 张`,f:x=>{buff(x,'str',5+x.lv+2*QB);buff(x,'int',5+x.lv+2*QB);buff(x,'tempo',CN(1,0,0,3));buff(x,'draw',CN(1,0,0,3))}},
+ eternity:{n:'永恒',t:'skl',c:0,r:6,ex:1,lim:1,v:'heal',d:l=>`回满生命，清除减益，抽 ${Math.min(7,CN(3,l,6,2))} 张牌；本回合受到攻击时反弹 ${MP(10,l)} 伤害。消耗`,f:x=>{const m=me(x);m.st.weak=0;m.st.vul=0;heal(x,m.max);drawC(x,Math.min(7,CN(3,x.lv,6,2)));buff(x,'rf',MP(10,x.lv))}},
+ daze:{n:'晕眩',t:'sta',c:0,r:-1,un:1,eth:1,d:()=>`无法打出。回合结束时若在手中则消耗`,f:()=>{}},
+};
+const TYPE={atk:'攻击',skl:'技能',pow:'能力',sta:'状态'};
+const RN=['基础','普通','精良','稀有','史诗','传说','神话','不朽','永恒','创世'];
+const QMAX=9;
+const cost=c=>{const d=CARDS[c.id];return d.cu!=null&&c.lv>=3?d.cu:d.c};
+const limOf=id=>{const d=CARDS[id];return d.lim||(d.r>=3?2:3)};
+const capOf=id=>{const d=CARDS[id];return d.cap||(d.r===0?5:d.t==='pow'?2:3)};
+const nm=c=>CARDS[c.id].n+(c.lv?'+'+c.lv:'');
+/* quality (品质) belongs to each card copy: a card starts at its natural rarity; each step above it multiplies the card's main stat (see PQ) and unlocks the 质变 written on the card */
+const qOf=c=>c.q!=null?c.q:Math.max(0,CARDS[c.id].r);
+const qBoost=c=>Math.max(0,qOf(c)-Math.max(0,CARDS[c.id].r));
+const qmOf=c=>{const o=QB;QB=qBoost(c);const v=+PQ().toFixed(2);QB=o;return v};
+function withQ(c,fn){const o=QB;QB=qBoost(c);try{return fn()}finally{QB=o}}
+const desc=(c,lv)=>withQ(c,()=>CARDS[c.id].d(lv==null?(c.lv||0):lv));
+/* what changes when a card goes from lv to lv+1, and which later levels bring extra changes */
+const NUMSPLIT=t=>t.split(/(\d+)/);
+function lvChange(card){const id=card.id,lv=card.lv||0,d={d:l=>desc(card,l)},A=NUMSPLIT(d.d(lv)),B=NUMSPLIT(d.d(lv+1)),c0=cost({id,lv}),c1=cost({id,lv:lv+1});
+ const same=A.length===B.length;let html='',items=[];
+ if(same){for(let k=0;k<B.length;k++){if(k%2&&A[k]!==B[k]){html+=`<b class="chg">${A[k]}→${B[k]}</b>`;const pv=(B[k-1].split(/[，；。]/).pop()||'').trim().slice(-4),nx=(B[k+1]||'').split(/[，；。]/)[0].trim().slice(0,4);items.push(`${pv}${A[k]}→${B[k]}${nx}`)}else html+=B[k]}}
+ else html=d.d(lv+1);
+ if(c1!==c0)items.push(`费用 ${c0}→${c1}`);
+ const miles=[];for(let L=lv+2;L<=lv+10&&miles.length<3;L++){const X=NUMSPLIT(d.d(L-1)),Y=NUMSPLIT(d.d(L));const every=new Set();
+  for(let k=1;k<Y.length;k+=2){if(X.length===Y.length&&X[k]!==Y[k]){const Z=NUMSPLIT(d.d(L-2));if(Z.length===X.length&&Z[k]===X[k]){const pv=(Y[k-1].split(/[，；。]/).pop()||'').trim().slice(-4),nx=(Y[k+1]||'').split(/[，；。]/)[0].trim().slice(0,4);every.add(`${pv}${X[k]}→${Y[k]}${nx}`)}}}
+  if(cost({id,lv:L})!==cost({id,lv:L-1}))every.add(`费用 ${cost({id,lv:L-1})}→${cost({id,lv:L})}`);
+  every.forEach(t=>miles.push(`+${L}：${t}`))}
+ return{html,items,miles}}
+const ORD='atk skl pow sta';
+const sortCards=l=>l.sort((a,b)=>(qOf(b)-qOf(a))||ORD.indexOf(CARDS[a.id].t)-ORD.indexOf(CARDS[b.id].t)||CARDS[a.id].n.localeCompare(CARDS[b.id].n,'zh')||((b.lv||0)-(a.lv||0)));
+const POOL={1:[],2:[],3:[],4:[],5:[],6:[]};Object.keys(CARDS).forEach(k=>{const r=CARDS[k].r;if(r>=1)POOL[r].push(k)});
+function rollRar(w){const tot=w.reduce((a,b)=>a+b,0);let r=rnd()*tot;for(let k=0;k<w.length;k++){if((r-=w[k])<0)return k+1}return 1}
+function rollCard(w,ex){ex=ex||[];const r=rollRar(w),ord=[r];for(let d=1;d<6;d++){if(r-d>=1)ord.push(r-d);if(r+d<=6&&w[r+d-1]>0)ord.push(r+d)}
+ for(const q of ord){const l=POOL[q].filter(k=>!ex.includes(k));if(l.length)return pick(l)}return null}
+function rewardCards(w){const o=[];let g=0;while(o.length<3&&g++<80){const c=rollCard(w,o);if(!c)break;if(!o.includes(c))o.push(c)}return o}
+const PVW=[40,30,18,9,3,0];
+const WT=[[0,[70,25,5,0,0,0]],[40,[55,30,12,3,0,0]],[100,[40,32,20,7,1,0]],[200,[28,30,26,13,3,0]],[400,[18,26,30,20,6,0]],[700,[10,20,32,28,10,0]],[1100,[6,14,30,36,14,0]]];
+function weightsAt(L){let a=WT[WT.length-1],b=a;for(let k=0;k<WT.length-1;k++)if(L<=WT[k+1][0]){a=WT[k];b=WT[k+1];break}const t=b[0]===a[0]?0:Math.max(0,(L-a[0])/(b[0]-a[0]));return a[1].map((v,k)=>v+(b[1][k]-v)*t)}
+function starter(){const d=[];[['strike',4],['spark',1],['defend',3],['amulet',1],['bash',1]].forEach(([id,n])=>{for(let i=0;i<n;i++)d.push({id,lv:0})});return d}
+const countOf=id=>S.deck.filter(c=>c.id===id).length;
+const natCount=id=>S.deck.filter(c=>c.id===id&&qOf(c)===Math.max(0,CARDS[id].r)).length;
+const atCap=id=>natCount(id)>=capOf(id);
+
+/* ---------- Enemy move cards ---------- */
+const MOVES={};
+[['claw','抓挠',{atk:[6,1]}],['huddle','缩团',{def:5}],['scratch','双爪',{atk:[4,2]}],['growl','低吼',{str:1}],['spit','吐沫',{pweak:1,atk:[3,1]}],['chill','冷风',{mag:[5,1]}],
+ ['charge','猛冲',{atk:[9,1]}],['fog','吐雾',{pweak:2,mag:[3,1]}],['shell','硬壳',{def:9}],['peck','连啄',{atk:[3,3]}],['howl','长嚎',{str:2}],['arc','电弧',{mag:[3,2]}],['veil','雾幕',{wd:9}],
+ ['thunder','雷击',{mag:[11,1]}],['acid','腐蚀',{pvul:2,atk:[5,1]}],['brace','蓄力',{str:2,def:6}],['leech','吸血',{atk:[7,1],heal:7}],['jam','干扰',{daze:1,mag:[6,1]}],['acidmist','酸雾',{mag:[5,2],pweak:1}],
+ ['gale','风暴',{atk:[6,3]}],['frost','冰封',{def:14,mag:[6,1]}],['frenzy','狂暴',{str:3}],['hex','诅咒',{pweak:2,pvul:2}],['smother','窒息',{daze:2,atk:[8,1]}],['shade','暗影',{mag:[12,1],wd:8}],
+ ['wrath','天罚',{mag:[18,1]}],['rend','裂空',{atk:[8,3]}],['aegis','圣甲',{def:20,wd:10,str:2}],['devour','吞噬',{atk:[12,1],heal:12}],['chaos','混沌',{daze:2,pvul:2,mag:[6,1]}],['starfall','星辉',{mag:[7,3]}],
+ ['impact','撞击',{atk:[20,1]}],['ember','余烬',{mag:[9,2]}],['magma','熔甲',{def:18,wd:12}],['ignite','点燃',{mag:[8,1],pweak:2}],['blaze','烈焰',{mag:[5,4]}],['scorch','灼烧',{atk:[10,1],heal:10}],
+ ['pierce','光矛',{atk:[24,1]}],['aurora','极光',{mag:[14,1],heal:10}],['magstorm','磁暴',{atk:[7,3],daze:1}],['shimmer','光幕',{wd:24,str:2}],['dazzle','炫目',{pweak:2,pvul:2,mag:[6,1]}],['flare','耀斑',{mag:[6,4]}],
+ ['lance','电枪',{atk:[28,1]}],['ion','离子流',{mag:[8,3]}],['overload','过载',{str:4,def:10}],['staticx','静电',{daze:2,mag:[9,1]}],['cage','电笼',{def:22,wd:22}],['drainx','抽能',{mag:[12,1],heal:12}],
+ ['gravity','引力',{atk:[16,2]}],['nebula','星云',{mag:[10,3]}],['eclipse','日蚀',{pweak:3,pvul:3}],['collapse','坍缩',{mag:[34,1]}],['starshell','星壳',{def:26,wd:26,heal:20}],['orbit','环绕',{atk:[9,4]}],
+ ['host','天兵',{atk:[12,4]}],['divine','神雷',{mag:[40,1]}],['halo','圣环',{def:30,wd:30,str:3}],['smite','惩戒',{mag:[14,2],pvul:2}],['rapture','狂喜',{heal:30,str:4}],['judgement','审判',{atk:[36,1],pweak:2}],
+].forEach(([k,n,m])=>MOVES[k]=Object.assign({n},m));
+const TIERMOVES={1:['claw','huddle','scratch','growl','spit','chill'],2:['charge','fog','shell','peck','howl','arc','veil'],3:['thunder','acid','brace','leech','jam','acidmist'],4:['gale','frost','frenzy','hex','smother','shade'],5:['wrath','rend','aegis','devour','chaos','starfall'],
+ 6:['impact','ember','magma','ignite','blaze','scorch'],7:['pierce','aurora','magstorm','shimmer','dazzle','flare'],8:['lance','ion','overload','staticx','cage','drainx'],9:['gravity','nebula','eclipse','collapse','starshell','orbit'],10:['host','divine','halo','smite','rapture','judgement']};
+
+/* ---------- Ten biomes, 999 floors ---------- */
+const BIOMES=[null,
+ {n:'积云层',c:'#93a6cc',w:'晴空积云，气流平缓。敌人以物理攻击为主，适合熟悉手牌。'},
+ {n:'雷暴层',c:'#e3c45b',w:'雷暴云团闪个不停。电弧和吐雾是魔法攻击，记得备一点结界。'},
+ {n:'酸雨层',c:'#9bd36a',w:'带酸的雨幕：腐蚀让你易伤，吸血拖长战斗，雷击打的是魔法伤害。'},
+ {n:'黑风层',c:'#9d8bea',w:'黑色强风：冰甲龟物抗很高，要用魔法牌破防；诅咒与窒息双管齐下。'},
+ {n:'平流层',c:'#e6705f',w:'稀薄的平流层。天罚是一记重魔法，裂空是三段物理，两种防御都要有。'},
+ {n:'中间层',c:'#ff9a5a',w:'流星雨不断落下。火系敌人多用魔法，熔甲同时叠格挡与结界。'},
+ {n:'极光层',c:'#6cf0b0',w:'极光笼罩的高空。光幕给敌人厚结界，物理牌更好用。'},
+ {n:'电离层',c:'#b07cf0',w:'带电的稀薄空气。离子流与电枪交替，敌人会过载叠力量。'},
+ {n:'星海层',c:'#5aa8f0',w:'头顶就是星空。坍缩是全游戏最痛的单次魔法之一，星壳会回血。'},
+ {n:'天穹',c:'#f2d06b',w:'航线的尽头，雷公的领域。所有敌人都同时擅长物理和魔法。'},
+];
+const biomeOf=f=>Math.min(10,Math.max(1,Math.ceil(f/100)));
+function floorType(f){if(f===MAXF)return'final';if(f%100===0)return'lord';if(f%20===0)return'warden';if(f%5===0)return'elite';return null}
+const ROLE={r:'普通',e:'精英',w:'守关',l:'领主',f:'最终首领'};
+const FOES={};
+function parseRes(s){const o={};(s||'').replace(/([pm])(\d+)/g,(_,k,v)=>{o[k]=+v/100});return o}
+[
+ ['puff','雾团',1,'r',.95,'cloud','#b4c2de','round','smile','blush','claw,huddle','','低空最常见的小云团，胆小，被打会缩成一团。'],
+ ['gust','风仔',1,'r',.7,'drop','#8fd6c6','angry','fang','swirl','scratch','','一阵脾气暴躁的风，爪子快但身子薄。'],
+ ['bean','冰豆',1,'r',1.05,'blob','#a6dcf5','sleepy','o','blush','huddle,chill','m20','冻得发呆的冰粒，对魔法有一点抗性。'],
+ ['nimbus','积雨云怪',1,'e',1,'cloud','#7383a8','angry','zig','sparks','claw,growl,chill','','吸饱了水汽的积雨云，越打越凶。'],
+ ['stormbird','风暴鸟',1,'w',1,'bird','#5ab0e0','angry','beak','crown','','','积云层的守关者，翅膀一扇就是两道风墙。'],
+ ['cloudwhale','云鲸',1,'l',1,'cloud','#a8c0ec','sleepy','smile','crown|blush','','','在积云里游了几百年的巨鲸，积云层的领主。'],
+ ['owl','雷鸮',2,'r',.85,'bird','#e3c45b','round','beak','tufts','peck,howl','','在雷暴里巡夜的猫头鹰，连啄带嚎。'],
+ ['crystal','冰晶',2,'r',1.05,'crystal','#8ccff0','slit','flat','shine','shell,charge','p30','悬浮的冰晶，外壳硬，物理伤害打折扣。'],
+ ['mote','电子',2,'r',.6,'orb','#f0a44c','one','smile','antenna','fog,arc','m30','一颗游离电子，抗魔法，会吐雾让你虚弱。'],
+ ['harpy','双翼鹰',2,'e',1,'bird','#e27d6c','angry','beak','wings','peck,charge','','雷暴层的猛禽，多段攻击很难全挡。'],
+ ['frostqueen','霜之后',2,'w',1,'crystal','#cdeaff','slit','smile','crown|shine','','m20','雷暴层的守关者，用冰封和连击消耗你。'],
+ ['thunderroc','雷鹏',2,'l',1,'bird','#f2c94c','angry','beak','wings|crown|sparks','','','展翅能遮住整片雷暴云的巨鸟，雷暴层的领主。'],
+ ['slug','酸雨蛞蝓',3,'r',1,'blob','#9bd36a','round','o','antenna','acid,leech','','在酸雨里爬行的蛞蝓，腐蚀你的护甲，还会吸血。'],
+ ['fox','闪电狐',3,'r',.85,'blob','#f2b25c','angry','fang','ears','thunder,jam','','闪电化成的狐狸，魔法伤害高，还会塞给你晕眩。'],
+ ['pebble','岩云小像',3,'r',1.15,'golem','#a7a2b8','round','flat','cracks','brace,charge','p30','被雷云托起的小石像，血厚，物抗高。'],
+ ['serpent','极光蛇',3,'e',1.05,'serpent','#6fd3c0','slit','fang','horns','acid,thunder','','极光凝成的长蛇，易伤加重击是它的套路。'],
+ ['golem','雷云巨像',3,'w',1,'golem','#8d7fc2','angry','zig','horns|sparks','','p25','酸雨层的守关者，体型巨大。'],
+ ['rainmother','腐雨之母',3,'l',1,'jelly','#9bd36a','sleepy','o','crown','','m25','酸雨的源头，漂浮在雨幕中央，酸雨层的领主。'],
+ ['blackwind','黑风',4,'r',.95,'ghost','#626a8a','angry','fang','swirl','gale,hex','p30','看不见形状的黑风，物理攻击很难打实。'],
+ ['turtle','冰甲龟',4,'r',1.2,'turtle','#76b8c8','sleepy','flat','shine','frost,shell','p40','背着冰甲的老龟，物抗极高，用魔法破它。'],
+ ['plasma','等离子',4,'r',.8,'orb','#b98cf0','one','zig','sparks','smother,frenzy','m30','不稳定的等离子球，会让你窒息并不断狂暴。'],
+ ['hunter','风暴猎手',4,'e',1,'bolt','#f2d06b','angry','fang','sparks','gale,frenzy','','风暴中的猎手，狂暴叠加后伤害惊人。'],
+ ['stormeye','风暴之眼',4,'w',1,'eye','#4f6fb5','none','none','halo|sparks','','m25','黑风层的守关者，一只永不闭合的眼。'],
+ ['windfiend','风魔',4,'l',1,'ghost','#4a4f70','angry','fang','horns|crown|swirl','','p30','驱动整片黑风的魔物，黑风层的领主。'],
+ ['demon','天魔',5,'r',1,'ghost','#c4545a','angry','fang','horns','wrath,chaos','','平流层的天魔，天罚一击可能直接击穿防线。'],
+ ['meteorite','陨石',5,'r',1.1,'star','#e08a4a','angry','zig','cracks','rend,aegis','p25','燃烧的陨石，裂空三连加圣甲。'],
+ ['voidjelly','虚空水母',5,'r',.95,'jelly','#8a7bd6','sleepy','o','halo','devour,chaos','p20','虚空里漂浮的水母，吞噬生命并散播混沌。'],
+ ['starknight','星火骑士',5,'e',1,'bolt','#e6705f','slit','flat','crown|sparks','rend,starfall','','披着星火的骑士，物理魔法都很熟练。'],
+ ['guardian','星辰守卫',5,'w',1.05,'star','#f2e08b','slit','flat','halo','','m25','守护星门的卫士，平流层的守关者。'],
+ ['stargate','星门巨像',5,'l',1,'golem','#f2e08b','slit','flat','halo|crown','','p20m20','星门本身化成的巨像，平流层的领主。'],
+ ['meteormouse','流星鼠',6,'r',.85,'blob','#ff9a5a','angry','fang','ears','impact,ember','','骑着流星乱窜的小老鼠。'],
+ ['flint','燧石精',6,'r',1.1,'crystal','#c08a6a','slit','flat','cracks','magma,impact','p30','一块会动的燧石，敲一下就冒火星。'],
+ ['fireorb','火流星',6,'r',.9,'orb','#ff7a3a','one','zig','sparks','blaze,ignite','m30','燃烧的小流星，魔法伤害密集。'],
+ ['firephoenix','陨火凤',6,'e',1,'bird','#ff6a3a','angry','beak','wings|crown','ember,scorch','m20','在流星雨中重生的火鸟。'],
+ ['magmacore','熔核',6,'w',1,'golem','#c85a3a','angry','zig','horns|cracks','','p25','流星核心冷却后的巨像，中间层的守关者。'],
+ ['flamestar','炎帝星',6,'l',1,'star','#ffb05a','angry','fang','crown|sparks','','m25','流星雨的源头，中间层的领主。'],
+ ['aurfox','极光狐',7,'r',.9,'blob','#7ff0c0','slit','smile','ears','pierce,dazzle','','尾巴拖着极光的狐狸。'],
+ ['lightsnake','光带蛇',7,'r',1,'serpent','#5fe0d0','slit','fang','','flare,aurora','m25','极光里游动的光带。'],
+ ['magspirit','磁灵',7,'r',.85,'orb','#80e0ff','one','o','antenna','magstorm,shimmer','m30','磁力线缠成的小精灵。'],
+ ['veilgiant','光幕巨灵',7,'e',1.05,'ghost','#6ff0c0','angry','fang','halo','shimmer,pierce','p30','披着光幕的巨灵，结界很厚。'],
+ ['magturtle','磁暴龟',7,'w',1.1,'turtle','#4fc0a0','sleepy','flat','sparks','','p40','背甲带磁的老龟，极光层的守关者。'],
+ ['aurqueen','极光女王',7,'l',1,'crystal','#b0ffe0','slit','smile','crown|shine','','m25','极光的主人，极光层的领主。'],
+ ['ionworm','离子虫',8,'r',.9,'jelly','#c090ff','sleepy','o','antenna','ion,staticx','','在电离层里游的发光小虫。'],
+ ['plasmaeye','电浆眼',8,'r',1,'eye','#8a6ff0','none','none','sparks','drainx,lance','m30','一只带电的眼睛，盯着你吸取能量。'],
+ ['ghostelec','虚电子',8,'r',.85,'orb','#d0a0ff','angry','zig','antenna','overload,ion','','忽隐忽现的电子幽灵。'],
+ ['thunderdemon','雷霆魔',8,'e',1,'ghost','#9a6ae0','angry','fang','horns','lance,overload','p30','雷霆凝成的魔物。'],
+ ['iongolem','电离巨像',8,'w',1,'golem','#7c5ad0','angry','zig','sparks','','p25','充满离子的巨像，电离层的守关者。'],
+ ['ionheart','电离之心',8,'l',1,'orb','#e0c0ff','one','smile','halo|sparks|crown','','m25','整片电离层的心脏，电离层的领主。'],
+ ['dustjelly','星尘水母',9,'r',.9,'jelly','#7ab8ff','sleepy','o','halo','nebula,starshell','p20','由星尘聚成的水母。'],
+ ['cometbird','彗星鸟',9,'r',.85,'bird','#9ad0ff','round','beak','tufts','orbit,gravity','','拖着彗尾飞行的鸟。'],
+ ['darkstar','暗星',9,'r',1.05,'star','#4a5aa0','angry','zig','','collapse,eclipse','m30','一颗熄灭的星，会坍缩。'],
+ ['starserpent','星海巨蛇',9,'e',1.05,'serpent','#5a8ae0','slit','fang','horns','gravity,nebula','','在星海中盘绕的巨蛇。'],
+ ['blackhole','黑洞之眼',9,'w',1,'eye','#2a2f60','none','none','halo','','m30','吞光的眼睛，星海层的守关者。'],
+ ['constellation','星座守护',9,'l',1,'star','#cfe0ff','slit','flat','crown|halo','','p20m20','由群星连成的守护者，星海层的领主。'],
+ ['angelcloud','天使云',10,'r',.9,'cloud','#fff0c0','round','smile','halo','host,rapture','','天穹里巡游的云，看着温和，出手很重。'],
+ ['holycrystal','圣光晶',10,'r',1.1,'crystal','#ffe8a0','slit','flat','shine','halo,judgement','p30','发着圣光的晶体。'],
+ ['goldbolt','金雷灵',10,'r',.9,'bolt','#ffd04a','angry','fang','sparks','divine,smite','m25','雷公座下的金色雷灵。'],
+ ['celestial','天兵',10,'e',1.05,'golem','#e0c060','angry','flat','crown','host,judgement','p20','守卫天穹的天兵。'],
+ ['thundermother','雷母',10,'w',1,'cloud','#c8a0ff','angry','zig','crown|sparks','','m20','雷公的伴侣，天穹的守关者。'],
+ ['thunderlord','雷公',10,'f',1,'cloud','#f2d06b','angry','zig','horns|crown|sparks','','p15m15','第 999 层的主宰。卡牌池最大，每回合三张牌。'],
+].forEach(a=>{FOES[a[0]]={n:a[1],b:a[2],role:a[3],w:a[4],toon:{b:a[5],c:a[6],e:a[7],m:a[8],a:a[9]?a[9].split('|'):[]},sig:a[10]?a[10].split(','):[],res:parseRes(a[11]),lore:a[12]}});
+const ROSTER={};for(let b=1;b<=10;b++)ROSTER[b]={reg:[],elite:null,warden:null,lord:null};
+Object.keys(FOES).forEach(k=>{const d=FOES[k],R=ROSTER[d.b];if(d.role==='r')R.reg.push(k);else if(d.role==='e')R.elite=k;else if(d.role==='w')R.warden=k;else R.lord=k});
+const sc=(v,e)=>Math.round(v*e.dm);
+const TN=(()=>{const avg=k=>{const a=TIERMOVES[k].map(id=>MOVES[id]).filter(m=>m.atk||m.mag).map(m=>(m.atk?m.atk[0]*m.atk[1]:0)+(m.mag?m.mag[0]*m.mag[1]:0));return a.reduce((x,y)=>x+y,0)/a.length};const a1=avg(1),o={};for(let k=1;k<=10;k++)o[k]=(1+BAL.tierG*(k-1))*a1/avg(k);return o})();
+const moveTier=L=>Math.max(1,Math.min(10,Math.ceil((L-8)/100)));
+const libOf=mt=>[...TIERMOVES[mt],...(mt>1?TIERMOVES[mt-1]:[])];
+function poolSize(d,mt){const n=libOf(mt).length,h=Math.floor(mt/2);return Math.min(n,d.role==='f'?n:d.role==='l'?6+h:d.role==='w'?5+h:d.role==='e'?4+h:3+h)}
+function buildPool(d,mt){const lib=libOf(mt),size=poolSize(d,mt);const pool=d.sig.filter(m=>MOVES[m]).slice(0,size);shuffle(lib.slice()).forEach(m=>{if(pool.length<size&&!pool.includes(m))pool.push(m)});return pool}
+const ROLEK=()=>({r:1,e:1,w:BAL.wardK,l:BAL.lordK,f:BAL.finK});
+function foeHp(k,L,share){const d=FOES[k];return Math.max(6,Math.round(hpCurve(L)*d.w*(share==null?1:share)*ROLEK()[d.role]))}
+function mkFoe(o){const d=FOES[o.k];const hp=Math.max(6,Math.round(foeHp(o.k,o.L,o.share)*(1+(rnd()-.5)*.12)));
+ return{kind:'foe',k:o.k,name:d.n,toon:d.toon,hp,max:hp,block:0,ward:0,st:{},res:d.res,L:o.L,dm:+(dmOf(o.L)*o.dmk*TN[moveTier(o.L)]).toFixed(3),pool:buildPool(d,moveTier(o.L)),mdeck:[],intent:[],plays:d.role==='f'?3:(d.role==='w'||d.role==='l')?2:1}}
+function foeDraw(e){const o=[];for(let k=0;k<e.plays;k++){if(!e.mdeck.length)e.mdeck=shuffle(e.pool.slice());o.push(e.mdeck.pop())}return o}
+function mdesc(m,e){const p=[];if(m.atk)p.push(`造成 ${sc(m.atk[0],e)} 物理伤害${m.atk[1]>1?' ×'+m.atk[1]:''}`);if(m.mag)p.push(`造成 ${sc(m.mag[0],e)} 魔法伤害${m.mag[1]>1?' ×'+m.mag[1]:''}`);if(m.def)p.push(`获得 ${sc(m.def,e)} 格挡`);if(m.wd)p.push(`获得 ${sc(m.wd,e)} 结界`);if(m.str)p.push(`力量 +${m.str}`);if(m.heal)p.push(`回复 ${sc(m.heal,e)} 生命`);if(m.pweak)p.push(`你 ${m.pweak} 虚弱`);if(m.pvul)p.push(`你 ${m.pvul} 易伤`);if(m.daze)p.push(`塞入 ${m.daze} 张晕眩`);return p.join('，')}
+const SH=[1,.62,.45,.36,.3],DK=[1,.8,.68,.6,.54];
+const nMax=f=>Math.min(5,1+Math.floor(f/40));
+function encounter(f,kind){const b=biomeOf(f),R=ROSTER[b],E=(k,L,share,dmk)=>({k,L,share,dmk});
+ const into=(f-1)%100,mix=b>1?Math.max(.25,.65-.4*into/25):0;const reg=()=>(rnd()<mix)?pick(ROSTER[b-1].reg):pick(R.reg);
+ if(kind==='final')return[E('thunderlord',BAL.finL,1,BAL.finD),E('angelcloud',f,.35,.4),E('goldbolt',f,.35,.4)];
+ if(kind==='lord'){const o=[E(R.lord,f+BAL.lordL,1,BAL.lordD)],a=b>=7?2:b>=4?1:0;for(let k=0;k<a;k++)o.push(E(reg(),f,.4,.45));return o}
+ if(kind==='warden'){const o=[E(R.warden,f+BAL.wardL,1,BAL.wardD)],a=b>=6?2:b>=3?1:0;for(let k=0;k<a;k++)o.push(E(reg(),f,.4,.45));return o}
+ if(kind==='elite'){const m=Math.min(2,Math.floor(f/150)),o=[E(R.elite,f+BAL.eliteL,m?.85:1,m?.85:1)];for(let k=0;k<m;k++)o.push(E(reg(),f,.4,.5));return o}
+ const mx=nMax(f);let n=ri(Math.max(1,mx-2),mx);if(kind==='hard')n=Math.min(5,n+1);
+ const L=kind==='hard'?f+8:f,o=[];for(let k=0;k<n;k++)o.push(E(reg(),L,SH[n-1],DK[n-1]));return o}
+
+/* ---------- Heroes & turns ---------- */
+function mkHero(name,hp,max,deck,toon,o){let u=0;return{kind:'hero',name,toon,hp,max,block:0,ward:0,st:Object.assign({},o.st||{}),res:o.res||null,energy:0,maxE:o.maxE||3,drawN:o.drawN||5,used:{},draw:shuffle(deck.map(c=>({id:c.id,lv:c.lv||0,q:c.q,u:u++}))),hand:[],disc:[],exh:[],guard:o.guard||0}}
+function heroStart(i,first){const B=BB(),h=B.f[i];h.st.rf=0;if(h.st.keep)h.st.keep=0;else{h.block=0;h.ward=0}if(h.st.nb){h.block+=h.st.nb;h.st.nb=0}
+ if(B.turn===1&&h.guard){h.block+=h.guard;h.ward+=h.guard}
+ h.used={};h.energy=h.maxE+(h.st.tempo||0)-(first?1:0);drawH(h,h.drawN+(h.st.draw||0));if(B.mode==='pvp'&&B.turn===2)h.energy+=1;
+ if(h.st.static)foesOf(i).forEach(t=>{vfx('bolt',t);hurt(t,calc(h.st.static,h,B.f[t],'m'),null,'m');if(h.st.staticW&&B.f[t].hp>0)B.f[t].st.weak=(B.f[t].st.weak||0)+1})}
+function heroEnd(i){const h=BB().f[i];h.hand.forEach(c=>{(CARDS[c.id].eth?h.exh:h.disc).push(c)});h.hand=[];
+ if(h.st.plate){h.block+=h.st.plate;num(i,'+'+h.st.plate,'blk')}if(h.st.runes){h.ward+=h.st.runes;num(i,'+'+h.st.runes+' 结界','wd')}if(h.st.regen)healF(i,h.st.regen);decay(h.st)}
+function canPlay(h,c){const d=CARDS[c.id];if(d.un)return'这张牌无法打出';if((h.used[c.id]||0)>=limOf(c.id))return`本回合已打出 ${limOf(c.id)} 张「${d.n}」，达到上限`;if(cost(c)>h.energy)return'能量不足';return''}
+function playCard(i,hi,ti){const B=BB(),h=B.f[i],c=h.hand[hi];if(!c)return false;const d=CARDS[c.id];if(canPlay(h,c))return false;
+ const fo=foesOf(i);if(d.tg){if(ti==null){if(fo.length===1)ti=fo[0];else return false}if(!fo.includes(ti))return false}
+ h.energy-=cost(c);h.used[c.id]=(h.used[c.id]||0)+1;h.hand.splice(hi,1);const x={me:i,tgt:ti,lv:c.lv||0,dt:d.dt};if(d.t==='atk'&&h.st.na){x.na=h.st.na;h.st.na=0}cardVfx(d,x,fo);if(qOf(c)>=7)vfx('nova','app');withQ(c,()=>d.f(x));
+ if(d.t!=='pow')(d.ex?h.exh:h.disc).push(c);
+ B.log=B.log||[];B.log.push({s:i,n:nm(c)});if(B.log.length>10)B.log.shift();return true}
+function cardVfx(d,x,fo){switch(d.v){case 'slash':case 'heavy':case 'zap':vfx(d.v,x.tgt);break;case 'multi':vfx('multi',x.tgt,d.vn);break;case 'sweep':case 'meteor':vfx(d.v,'foes');break;
+ case 'curse':fo.forEach(t=>vfx('curse',t));break;case 'storm':fo.forEach(t=>vfx('bolt',t));vfx('sweep','foes');break;case 'nova':vfx('nova','app');break;
+ case 'shield':vfx('shield',x.me);if(d.tg)vfx('curse',x.tgt);break;case 'ward':vfx('ward',x.me);break;case 'buff':vfx('buff',x.me);break;case 'heal':vfx('heal',x.me);break;case 'draw':vfx('draw','hand');break;case 'energy':vfx('energy','orb');break}}
+
+/* ---------- Solo run ---------- */
+const segOf=f=>Math.ceil(f/5);
+function genOpts(f){const t=floorType(f);if(t)return[t];if(f===1)return['fight'];
+ const pool=[{k:'fight',w:5}];if(f>=8)pool.push({k:'hard',w:3});if(S.evSeg!==segOf(f))pool.push({k:'event',w:3});
+ const n=Math.min(pool.length,rnd()<.5?2:3),o=[];let g=0;while(o.length<n&&g++<50){const k=wpick(pool).k;if(!o.includes(k))o.push(k)}
+ if(!o.includes('fight')&&!o.includes('hard'))o[0]='fight';return o}
+function newRun(){S={v:4,rs:seed(),hp:70,maxHp:70,maxE:3,drawN:5,deck:starter(),f:0,phase:'map',opts:[],cb:null,note:null,
+  xp:0,lvl:1,lvPend:0,cry:0,perm:{str:0,int:0,guard:0,dr:0},leg:0,myth:null,q:[],evSeg:0,gain:null};
+ CUR=S;screen='game';ATLAS=false;WS=null;confirmNew=false;M=null;busy=false;SEL=-1;
+ const st=load(STATS)||{runs:0,wins:0,best:0};if(!st.mythNext)st.mythNext=3+Math.floor(Math.random()*3);
+ if((st.done||0)>=st.mythNext){S.myth={max:Math.random()<.4?2:1,shown:0};st.done=0;st.mythNext=3+Math.floor(Math.random()*3)}store(STATS,st);nextFloor()}
+function nextFloor(){S.f++;S.opts=genOpts(S.f);S.phase='map';S.q=[];M=null;render()}
+function chooseNode(k){if(k==='event'){S.evSeg=segOf(S.f);S.ev=pick(Object.keys(EVENTS));S.phase='event';return render()}startCombat(k);render()}
+function startCombat(kind){const B={mode:'pve',kind,f:[],turn:1,pending:false,acting:-1,log:[]};S.cb=B;
+ const dr=S.perm.dr||0;B.f.push(mkHero('你',S.hp,S.maxHp,S.deck,null,{maxE:S.maxE,drawN:S.drawN,st:{str:S.perm.str||undefined,int:S.perm.int||undefined},res:dr?{p:dr,m:dr}:null,guard:S.perm.guard}));
+ Object.keys(B.f[0].st).forEach(k=>{if(!B.f[0].st[k])delete B.f[0].st[k]});
+ encounter(S.f,kind).forEach(o=>B.f.push(mkFoe(o)));B.n=B.f.length-1;
+ B.f.forEach((e,i)=>{if(i)e.intent=foeDraw(e)});S.phase='combat';SEL=-1;heroStart(0,false)}
+function foeAct(i){const B=S.cb,e=B.f[i],h=B.f[0];e.block=0;e.ward=0;
+ e.intent.forEach(id=>{const m=MOVES[id];if(e.hp<=0||h.hp<=0)return;
+  if(m.def){e.block+=sc(m.def,e);num(i,'+'+sc(m.def,e),'blk');vfx('shield',i)}
+  if(m.wd){e.ward+=sc(m.wd,e);num(i,'+'+sc(m.wd,e)+' 结界','wd');vfx('ward',i)}
+  if(m.str){e.st.str=(e.st.str||0)+m.str;num(i,'力量 +'+m.str,'buf');vfx('buff',i)}
+  if(m.atk){vfx('claw',0);for(let k=0;k<m.atk[1];k++){if(e.hp<=0||h.hp<=0)break;hurt(0,calc(sc(m.atk[0],e),e,h,'p'),i,'p')}}
+  if(m.mag){vfx('zap',0);for(let k=0;k<m.mag[1];k++){if(e.hp<=0||h.hp<=0)break;hurt(0,calc(sc(m.mag[0],e),e,h,'m'),i,'m')}}
+  if(m.heal&&e.hp>0)healF(i,sc(m.heal,e));
+  if(m.pweak){h.st.weak=(h.st.weak||0)+m.pweak;num(0,'虚弱 '+m.pweak,'cur');vfx('curse',0)}
+  if(m.pvul){h.st.vul=(h.st.vul||0)+m.pvul;num(0,'易伤 '+m.pvul,'cur');vfx('curse',0)}
+  if(m.daze){for(let k=0;k<m.daze;k++)h.draw.splice(ri(0,h.draw.length),0,{id:'daze',lv:0,u:1000+B.turn*10+k});num(0,'晕眩 +'+m.daze,'cur');vfx('daze',0)}
+ });decay(e.st)}
+function pveAfter(){const B=S.cb;if(B.f[0].hp<=0){busy=true;render();return setTimeout(()=>{CUR=S;endRun(false)},650)}
+ if(!foesOf(0).length){busy=true;render();return setTimeout(()=>{CUR=S;busy=false;winCombat()},650)}render()}
+function pveEndTurn(){const B=S.cb;if(busy||!B)return;CUR=S;busy=true;SEL=-1;heroEnd(0);B.pending=true;B.order=B.f.map((e,i)=>i&&e.hp>0?i:0).filter(Boolean);B.ak=0;render();setTimeout(pveFoes,380)}
+function pveFoes(){CUR=S;const B=S.cb;if(!B){busy=false;return}
+ const step=()=>{CUR=S;if(S.cb!==B)return;
+  if(B.ak>=B.order.length){B.acting=-1;B.pending=false;B.f.forEach((e,i)=>{if(i&&e.hp>0)e.intent=foeDraw(e)});B.turn++;heroStart(0,false);busy=false;
+   if(!foesOf(0).length){busy=true;render();return setTimeout(()=>{CUR=S;busy=false;winCombat()},650)}return render()}
+  const i=B.order[B.ak++];if(B.f[i].hp>0){B.acting=i;foeAct(i)}render();
+  if(B.f[0].hp<=0)return setTimeout(()=>{CUR=S;endRun(false)},700);
+  if(!foesOf(0).length)return setTimeout(()=>{CUR=S;busy=false;winCombat()},650);
+  setTimeout(step,B.order.length>3?420:600)};step()}
+
+/* rewards, experience, crystals */
+const xpNeed=l=>Math.round(BAL.xpBase+BAL.xpStep*l);
+function xpGain(kind,n,f){const base={fight:5+3*n,hard:Math.round((5+3*n)*1.6),elite:30,warden:60,lord:110}[kind]||0;return Math.round(base*(1+f/300))}
+function cryGain(kind,n,f){const m={fight:1,hard:1.6,elite:2,warden:3,lord:5}[kind]||1;return Math.round((5+2*n)*(1+f/BAL.cryK)*m)}
+const upCost=c=>Math.round(BAL.upBase*((c.lv||0)+1)*(1+.12*Math.max(0,qOf(c)-1)));
+const hpPerLv=l=>BAL.lvHpA+Math.floor(l/BAL.lvHpB);
+function addXp(n){S.xp+=n;let up=0;while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;up++;const g=hpPerLv(S.lvl);S.maxHp+=g;S.hp=Math.min(S.maxHp,S.hp+g+Math.round(S.maxHp*.1));S.lvPend++}return up}
+function soloOne(L,ex){const w=weightsAt(L);if((S.leg||0)>=3)w[4]=0;const c=rollCard(w,(ex||[]).concat(Object.keys(CARDS).filter(atCap)));if(!c)return null;if(CARDS[c].r===5)S.leg=(S.leg||0)+1;if(CARDS[c].r===6&&S.myth)S.myth.shown++;return c}
+function offerLv(){return Math.max(0,Math.floor(S.f/90)+ri(-1,0))}
+function capCry(){const n=cryGain('elite',1,S.f);S.cry+=n;return`能拿的牌都已到持有上限，折算为 ${n} 云晶。`}
+function soloReward(L,big){const k=S.f>=300?4:3,o=[],capped=Object.keys(CARDS).filter(atCap);let g=0;
+ while(o.length<k&&g++<120){const w=weightsAt(L);if((S.leg||0)>=3)w[4]=0;if(big&&S.f>=120&&S.myth&&S.myth.shown<S.myth.max)w[5]=5;
+  const c=rollCard(w,o.concat(capped));if(!c)break;if(o.includes(c)||capped.includes(c))continue;if(CARDS[c].r===5)S.leg=(S.leg||0)+1;if(CARDS[c].r===6)S.myth.shown++;o.push(c)}
+ return o.map(id=>({id,lv:offerLv()}))}
+function winCombat(){const B=S.cb,k=B.kind,n=B.n||1;S.hp=B.f[0].hp;S.cb=null;SEL=-1;
+ if(k==='final')return endRun(true);
+ const cr=cryGain(k,n,S.f),xp=xpGain(k,n,S.f);S.cry+=cr;const up=addXp(xp);S.gain={cr,xp,up};
+ const big=k!=='fight';S.q=(k==='warden'||k==='lord')?['boon','reward','lv','rest']:k==='elite'?['reward','lv','rest']:['reward','lv'];S.rewL=k==='hard'?S.f+20:k==='elite'?S.f+12:big?S.f+30:S.f;S.rewKind=k;advance()}
+function advance(){M=null;while(S.q.length){const p=S.q.shift();
+  if(p==='boon'){S.boons=bossBoons();S.phase='boon';return render()}
+  if(p==='reward'){S.rew=soloReward(S.rewL,S.rewKind!=='fight');S.rewCry=S.rew.length?0:cryGain(S.rewKind==='fight'?'hard':'elite',1,S.f);S.phase='reward';return render()}
+  if(p==='lv'){if(S.lvPend>0){S.lvPend--;S.lvOpts=lvBoons();S.phase='lvup';S.q.unshift('lv');return render()}continue}
+  if(p==='rest'){S.phase='restoffer';return render()}}
+ nextFloor()}
+function randomUp(n){const out=[];for(let k=0;k<n;k++){const c=pick(S.deck);c.lv=(c.lv||0)+1;out.push(c)}return out}
+const hpBoonAmt=()=>Math.round(BAL.hpBoon*(1+S.f/BAL.hpBoonF)),vitAmt=()=>Math.round(BAL.vitBoon*(1+S.f/BAL.hpBoonF));
+const LVB={
+ hp:{n:'体魄',d:()=>`最大生命 +${hpBoonAmt()}`,f:()=>{const a=hpBoonAmt();S.maxHp+=a;S.hp+=a}},
+ forge:{n:'锻造',d:()=>`随机 ${1+Math.floor(S.f/120)} 张牌等级 +1`,f:()=>{const c=randomUp(1+Math.floor(S.f/120));return'升级了'+c.map(x=>'「'+nm(x)+'」').join('')}},
+ cry:{n:'云晶',d:()=>`获得 ${Math.round(25*(1+S.f/50))} 云晶`,f:()=>{S.cry+=Math.round(25*(1+S.f/50))}},
+ str:{n:'力量训练',d:()=>`每场战斗开始时 +1 力量（当前 ${S.perm.str}）`,f:()=>{S.perm.str++}},
+ int:{n:'冥想训练',d:()=>`每场战斗开始时 +1 法强（当前 ${S.perm.int}）`,f:()=>{S.perm.int++}},
+ guard:{n:'护体',d:()=>`每场战斗第一回合额外获得 ${Math.round(4*(1+S.f/120))} 格挡与结界（当前 ${S.perm.guard}）`,f:()=>{S.perm.guard+=Math.round(4*(1+S.f/120))}},
+ heal:{n:'包扎',d:()=>`回复 50% 生命（当前 ${S.hp}/${S.maxHp}）`,f:()=>{S.hp=Math.min(S.maxHp,S.hp+Math.round(S.maxHp*.5))}},
+};
+function lvBoons(){const o=['hp','forge','cry','str','int','guard'];if(S.hp<S.maxHp*.7)o.push('heal');return shuffle(o).slice(0,3)}
+const BOSSB={
+ energy:{n:'引擎增压',d:()=>`能量上限 +1（当前 ${S.maxE}）`,f:()=>{S.maxE++}},
+ draw:{n:'宽体客舱',d:()=>`每回合多抽 1 张牌（当前 ${S.drawN}）`,f:()=>{S.drawN++}},
+ dr:{n:'减伤涂层',d:()=>`受到的所有伤害 −5%（当前 −${Math.round(S.perm.dr*100)}%）`,f:()=>{S.perm.dr=+(S.perm.dr+.05).toFixed(2)}},
+ vital:{n:'氧气面罩',d:()=>`最大生命 +${vitAmt()}，并回满生命`,f:()=>{S.maxHp+=vitAmt();S.hp=S.maxHp}},
+ forgeBig:{n:'航线检修',d:()=>`随机 ${3+Math.floor(S.f/100)} 张牌等级 +1`,f:()=>{const c=randomUp(3+Math.floor(S.f/100));return'升级了'+c.map(x=>'「'+nm(x)+'」').join('')}},
+ cache:{n:'补给舱',d:()=>`获得 ${Math.round(80*(1+S.f/50))} 云晶`,f:()=>{S.cry+=Math.round(80*(1+S.f/50))}},
+};
+function bossBoons(){const o=[];if(S.maxE<BAL.eMax&&S.rewKind==='lord')o.push('energy');if(S.drawN<BAL.dMax&&S.rewKind==='lord')o.push('draw');if(S.perm.dr<.3)o.push('dr');o.push('vital','forgeBig','cache');return shuffle(o).slice(0,3)}
+function endRun(won){const st=load(STATS)||{runs:0,wins:0,best:0};st.runs++;st.done=(st.done||0)+1;if(won)st.wins++;st.best=Math.max(st.best||0,S.f);store(STATS,st);if(S.cb)S.hp=S.cb.f[0].hp;S.cb=null;S.phase=won?'win':'dead';busy=false;render()}
+
+/* events: no experience, no max-HP; at most one per five floors */
+const EVENTS={
+ spring:{n:'云中泉',t:'云隙间有一汪泛着微光的泉水。',o:[['饮下','回复 20% 生命','spring_heal'],['装一壶','获得少量云晶','spring_cry']]},
+ vortex:{n:'气流漩涡',t:'一股强气流把你卷向漩涡中心，那里有东西在发光。',o:[['深入','失去 12% 生命，获得一张高品质牌','vortex_in'],['绕开','什么也不发生','skip']]},
+ luggage:{n:'遗落行李',t:'一只没有挂牌的行李箱漂浮在云层上。',o:[['整理行装','从牌组移除一张牌','rm'],['翻找','随机获得一张牌','lug_card']]},
+ front:{n:'冷锋',t:'前方是一道冷锋。穿过去会很颠簸，但能磨砺你。',o:[['穿越','失去 10% 生命，随机 2 张牌等级 +1','front_go'],['绕行','什么也不发生','skip']]},
+ beacon:{n:'航标灯',t:'一座孤零零的航标灯在云海里闪烁。',o:[['凝视灯光','随机一张牌等级 +1','bea_up'],['取下灯芯','获得少量云晶','bea_cry']]},
+ mirror:{n:'镜湖',t:'平静的云面像一面镜子，倒映出你的牌组。',o:[['照影','复制一张牌的原始品质、初始等级版本（传说及以上不可复制）','dup'],['离开','什么也不发生','skip']]},
+ merchant:{n:'云上商人',t:'一位驾着热气球的商人向你招手。',o:[['购买','花费云晶，获得一张高品质牌','buy'],['离开','什么也不发生','skip']]},
+ altar:{n:'古老祭坛',t:'祭坛上刻着一行字：献上一张牌，换回更好的东西。',o:[['献祭','选一张牌，换成同类型高一档品质的随机牌（最高史诗）','altar'],['离开','什么也不发生','skip']]},
+};
+const evCry=()=>Math.round(15*(1+S.f/50));
+const buyCost=()=>Math.round(40*(1+S.f/60));
+function doEvent(v){let msg='';const hpLoss=p=>{S.hp=Math.max(1,S.hp-Math.max(1,Math.round(S.maxHp*p)))};
+ switch(v){
+  case 'spring_heal':S.hp=Math.min(S.maxHp,S.hp+Math.round(S.maxHp*.2));msg='泉水让你恢复了些力气。';break;
+  case 'spring_cry':case 'bea_cry':{const a=v==='spring_cry'?evCry():Math.round(evCry()*.7);S.cry+=a;msg=`获得 ${a} 云晶。`;break}
+  case 'vortex_in':{hpLoss(.12);const id=soloOne(S.f+40);msg=id?(S.deck.push({id,lv:offerLv()}),`漩涡里获得了「${CARDS[id].n}」。`):capCry();break}
+  case 'lug_card':{const id=soloOne(S.f);msg=id?(S.deck.push({id,lv:offerLv()}),`行李箱里有一张「${CARDS[id].n}」。`):capCry();break}
+  case 'front_go':{hpLoss(.1);const c=randomUp(2);msg=`升级了${c.map(x=>'「'+nm(x)+'」').join('')}。`;break}
+  case 'bea_up':{const c=randomUp(1);msg=`「${nm(c[0])}」升级了。`;break}
+  case 'buy':{const p=buyCost();if(S.cry<p){msg='云晶不够，商人摇摇头飞走了。';break}const id=soloOne(S.f+25);if(!id){msg='商人的货你都已带满，他摇摇头飞走了。';break}S.cry-=p;S.deck.push({id,lv:offerLv()});msg=`花费 ${p} 云晶，买下「${CARDS[id].n}」。`;break}
+  case 'rm':case 'dup':case 'altar':return openPick(v);
+ }
+ S.note=msg||null;advance()}
+function openPick(mode){let list=S.deck.map((c,idx)=>({id:c.id,lv:c.lv,q:c.q,idx}));if(mode==='dup')list=list.filter(c=>!atCap(c.id)&&CARDS[c.id].r<5);if(mode==='altar')list=list.filter(c=>qOf(c)<4);sortCards(list);
+ const T={rm:'选择要移除的牌',dup:'选择要复制的牌',altar:'选择要献祭的牌'};M={mode,title:T[mode],sub:mode==='dup'?'得到这张牌的原始品质、初始等级版本；已达持有上限或原始品质为传说及以上的牌不能复制':mode==='altar'?'得到同类型、高一档品质的随机牌（初始等级，最高史诗）':'',cards:list};render()}
+
+/* workshop: level-up with crystals, and three-card fusion */
+/* random fusion target: a card of the given type whose natural rarity matches the new quality (above 神话, the strongest natural cards) */
+function upTargets(Q,T,rest){const ok=k=>(T?CARDS[k].t===T:CARDS[k].t!=='sta'&&CARDS[k].r>=0)&&rest.filter(c=>c.id===k&&qOf(c)===Q).length<capOf(k);const nat=Math.min(Q,5);
+ let cand=(POOL[nat]||[]).filter(ok);if(!cand.length&&Q>=5)cand=(POOL[4]||[]).filter(ok);
+ if(!cand.length)cand=Object.keys(CARDS).filter(k=>CARDS[k].r>=0&&CARDS[k].r<nat&&ok(k));return cand}
+const fuseCost=Q=>Math.round(BAL.fuseA*Math.pow(BAL.fuseB,Q-1));
+function fuseLvDist(ls){const s=ls.slice().sort((a,b)=>a-b),m=s[1],M=s[2],d=M-m;if(!d)return{m,M,p:[1]};
+ const sg=d/2,w=[];for(let k=0;k<=d;k++)w.push(Math.exp(-k*k/(2*sg*sg)));const t=w.reduce((a,b)=>a+b,0);return{m,M,p:w.map(x=>x/t)}}
+function rollFuseLv(D){let r=rnd();for(let k=0;k<D.p.length;k++){r-=D.p[k];if(r<0)return D.m+k}return D.M}
+const pct=x=>x>=.095?Math.round(x*100)+'%':(x*100).toFixed(1)+'%';
+function lvTxt(D){return D.m===D.M?`等级 +${D.m}`:`等级 +${D.m}～+${D.M}（+${D.m} 概率 ${pct(D.p[0])}，+${D.M} 仅 ${pct(D.p[D.p.length-1])}）`}
+function fusionPlan(idxs){if(idxs.length!==3)return{ok:false,msg:`选择 3 张牌（已选 ${idxs.length}）`};
+ const cs=idxs.map(i=>S.deck[i]),q=qOf(cs[0]);
+ if(!cs.every(c=>qOf(c)===q))return{ok:false,msg:'三张牌的品质必须相同'};
+ if(q>=QMAX)return{ok:false,msg:'创世已是最高品质'};
+ const Q=q+1,same=cs.every(c=>c.id===cs[0].id),D=fuseLvDist(cs.map(c=>c.lv||0));
+ const fc=fuseCost(Q);if(same){const n=CARDS[cs[0].id].n;return{ok:true,same,Q,fc,D,id:cs[0].id,msg:`三张「${n}」（${RN[q]}）→ 一张「${n}」（${RN[Q]}，主属性 ×${qmOf({id:cs[0].id,q:Q})}）· ${lvTxt(D)}<br>合成后（+${D.m}）：${desc({id:cs[0].id,q:Q},D.m)}`}}
+ const T0=CARDS[cs[0].id].t,T=cs.every(c=>CARDS[c.id].t===T0)?T0:null,TL=T?`【${TYPE[T]}】`:'';
+ const cand=upTargets(Q,T,S.deck.filter((c,i)=>!idxs.includes(i)));if(!cand.length)return{ok:false,msg:`没有可合成的${RN[Q]}${TL}牌`};
+ return{ok:true,same,Q,fc,D,cand,msg:T?`三张${RN[q]}${TL}牌 → 一张随机的${RN[Q]}${TL}牌 · ${lvTxt(D)}`:`三张${RN[q]}牌（类型混搭）→ 一张随机的${RN[Q]}牌（任意类型）· ${lvTxt(D)}`}}
+function doFusion(idxs){const p=fusionPlan(idxs);if(!p.ok||S.cry<p.fc)return;S.cry-=p.fc;const id=p.same?p.id:pick(p.cand);idxs.slice().sort((a,b)=>b-a).forEach(i=>S.deck.splice(i,1));const lv=rollFuseLv(p.D);S.deck.push({id,lv,q:p.Q});
+ WS.sel=[];WS.flash=`合成成功：得到「${CARDS[id].n}」+${lv}（${RN[p.Q]}）`;WS.newId=id;if(p.Q>=6)vfx('nova','app');render()}
+function doUpgrade(i){const c=S.deck[i];if(!c)return;const p=upCost(c);if(S.cry<p)return;const ch=lvChange(c);S.cry-=p;c.lv=(c.lv||0)+1;WS.flash=`「${nm(c)}」升级完成：${ch.items.join('；')}`;render()}
+
+/* ---------- Versus ---------- */
+const SEATS=['玩家甲','玩家乙'];
+const PTOON=[{b:'blob',c:'#f5cfa8',e:'round',m:'smile',a:['blush','pilot','scarf'],lc:'#3b5a8a',sc:'#74a9dc'},{b:'blob',c:'#e9b98e',e:'angry',m:'fang',a:['pilot','scarf'],lc:'#7a3a2a',sc:'#f0b24a'}];
+function newPvp(mode){P={v:4,mode,rs:seed(),hp:PVPHP,phase:'draft',dr:0,curtain:mode==='hot'?0:null,seats:[0,1].map(()=>({deck:starter(),picks:0,offer:[]})),B:null,winner:null};CUR=P;P.seats.forEach(s=>s.offer=rewardCards(PVW));return P}
+function startPvpBattle(){const B={mode:'pvp',f:[0,1].map(s=>mkHero(SEATS[s],P.hp,P.hp,P.seats[s].deck,PTOON[s],{})),cur:0,turn:1,log:[]};P.B=B;P.phase='battle';heroStart(0,true);if(P.mode==='hot')P.curtain=0}
+function applyPvp(seat,a){CUR=P;
+ if(a.t==='rematch'){if(P.phase==='over')newPvp(P.mode);return}
+ if(a.t==='pick'){if(P.phase!=='draft')return;const s=P.seats[seat];if(s.picks>=DRAFT)return;if(a.id&&s.offer.includes(a.id)&&s.deck.filter(c=>c.id===a.id).length<capOf(a.id))s.deck.push({id:a.id,lv:0});s.picks++;s.offer=s.picks<DRAFT?rewardCards(PVW):[];
+  if(P.mode==='hot'&&seat===0&&s.picks>=DRAFT){P.dr=1;P.curtain=1}
+  if(P.seats.every(x=>x.picks>=DRAFT))startPvpBattle();return}
+ const B=P.B;if(P.phase!=='battle'||B.cur!==seat)return;
+ if(a.t==='play'){if(playCard(seat,a.hi,a.ti))pvpCheck()}
+ else if(a.t==='end'){heroEnd(seat);pvpCheck();if(P.phase!=='battle')return;B.cur=1-seat;B.turn++;heroStart(B.cur,false);pvpCheck();if(P.mode==='hot')P.curtain=B.cur}}
+function pvpCheck(){const B=P.B,d=B.f.findIndex(h=>h.hp<=0);if(d>=0){P.phase='over';P.winner=1-d;P.curtain=null}}
+function viewSeat(){if(screen!=='pvp'||!P)return 0;if(P.mode==='net')return mySeat;return P.phase==='draft'?P.dr:(P.B?P.B.cur:0)}
+function pvpAct(a){if(P.mode==='hot'){applyPvp(a.t==='pick'?P.dr:(P.B?P.B.cur:0),a);SEL=-1;return render()}
+ if(!NET||NET.ui!=='live')return;
+ if(NET.role==='host'){applyPvp(0,a);SEL=-1;const ev=VQ.slice();render();netSend({t:'state',P,ev})}
+ else{netSend({t:'act',a});SEL=-1;render()}}
+
+/* ---------- Wireless (WebRTC, manual code exchange, host-authoritative) ---------- */
+const B64={enc:s=>btoa(unescape(encodeURIComponent(s))),dec:s=>decodeURIComponent(escape(atob(s.replace(/\s+/g,''))))};
+const inFrame=()=>{try{return window.self!==window.top}catch(e){return true}};
+function iceDone(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const t=setTimeout(res,3500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}})})}
+async function netHost(){netClose();NET={role:'host',ui:'wait',code:'',err:''};render();
+ try{const pc=new RTCPeerConnection({iceServers:[]});NET.pc=pc;wireDC(pc.createDataChannel('ycs',{ordered:true}));await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);NET.code='YCS1:'+B64.enc(JSON.stringify(pc.localDescription));NET.ui='offer'}
+ catch(e){NET.ui='err';NET.err='无法创建连接：'+(e&&e.message||e)}render()}
+async function netJoin(txt){netClose();NET={role:'guest',ui:'wait',code:'',err:''};render();
+ try{const d=JSON.parse(B64.dec(txt.trim().replace(/^YCS1:/,'')));const pc=new RTCPeerConnection({iceServers:[]});NET.pc=pc;pc.ondatachannel=e=>wireDC(e.channel);await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);NET.code='YCS2:'+B64.enc(JSON.stringify(pc.localDescription));NET.ui='answer'}
+ catch(e){NET.ui='paste';NET.err='房间代码无效，或这台设备无法建立连接。'}render()}
+async function netAnswer(txt){try{const d=JSON.parse(B64.dec(txt.trim().replace(/^YCS2:/,'')));await NET.pc.setRemoteDescription(d);NET.ui='connecting';NET.err='';setTimeout(()=>{if(NET&&NET.ui==='connecting'){NET.err='还没连上。确认两台手机连在同一个 Wi-Fi 或热点上。';render()}},8000)}catch(e){NET.err='回应代码无效。'}render()}
+function wireDC(dc){NET.dc=dc;
+ dc.onopen=()=>{NET.ui='live';NET.err='';if(NET.role==='host'){mySeat=0;newPvp('net');netSend({t:'state',P,ev:[]})}else mySeat=1;pv='game';render()};
+ dc.onclose=()=>{if(NET&&NET.ui==='live'){NET.ui='lost';render()}};
+ dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+  if(m.t==='state'&&NET.role==='guest'){P=m.P;CUR=P;VQ=m.ev||[];SEL=-1;render()}
+  else if(m.t==='act'&&NET.role==='host'){applyPvp(1,m.a);const ev=VQ.slice();render();netSend({t:'state',P,ev})}}}
+function netSend(m){try{if(NET&&NET.dc&&NET.dc.readyState==='open')NET.dc.send(JSON.stringify(m))}catch(e){}}
+function netClose(){try{NET&&NET.pc&&NET.pc.close()}catch(e){}NET=null}
+
+/* ---------- Cartoon characters (parametric SVG) ---------- */
+const W='#fbfaf6',K='#16182a';
+function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=1+a;return`rgb(${Math.round(r*f)},${Math.round(g*f)},${Math.round(b*f)})`}
+function starPath(cx,cy,R,r){let s='';for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r:R;s+=(k?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}return s+'Z'}
+const BODY={
+ cloud:(c,d,st)=>`<g ${st}><circle cx="28" cy="60" r="17"/><circle cx="72" cy="60" r="17"/><circle cx="50" cy="46" r="25"/><rect x="26" y="56" width="48" height="22" rx="11"/></g><g fill="${c}"><circle cx="28" cy="60" r="15.5"/><circle cx="72" cy="60" r="15.5"/><circle cx="50" cy="46" r="23.5"/><rect x="27.5" y="57.5" width="45" height="19" rx="9.5"/></g>`,
+ blob:(c,d,st)=>`<path d="M18 66 C18 40 32 28 50 28 C68 28 82 40 82 66 C82 80 70 86 50 86 C30 86 18 80 18 66Z" ${st}/>`,
+ drop:(c,d,st)=>`<path d="M50 10 C64 30 80 46 80 62 A30 30 0 0 1 20 62 C20 46 36 30 50 10Z" ${st}/>`,
+ bird:(c,d,st)=>`<path d="M26 54 L8 44 L16 68Z" ${st}/><path d="M74 54 L92 44 L84 68Z" ${st}/><ellipse cx="50" cy="58" rx="30" ry="29" ${st}/><path d="M42 87 v6 M58 87 v6" stroke="${d}" stroke-width="3" stroke-linecap="round"/>`,
+ crystal:(c,d,st)=>`<path d="M50 8 L80 38 L68 90 L32 90 L20 38Z" ${st}/><path d="M20 38 H80 M50 8 L44 38 M50 8 L56 38" fill="none" stroke="${d}" stroke-width="1.5" opacity=".45"/>`,
+ orb:(c,d,st)=>`<circle cx="50" cy="56" r="36" fill="${c}" opacity=".18"/><circle cx="50" cy="56" r="27" ${st}/>`,
+ golem:(c,d,st)=>`<rect x="9" y="46" width="17" height="30" rx="6" ${st}/><rect x="74" y="46" width="17" height="30" rx="6" ${st}/><rect x="22" y="28" width="56" height="60" rx="12" ${st}/>`,
+ ghost:(c,d,st)=>`<path d="M22 88 V50 A28 28 0 0 1 78 50 V88 L68 80 L59 88 L50 80 L41 88 L32 80Z" ${st}/>`,
+ turtle:(c,d,st)=>`<circle cx="50" cy="36" r="19" ${st}/><path d="M12 82 A38 34 0 0 1 88 82Z" ${st}/><path d="M30 82 L36 62 L64 62 L70 82 M50 50 V62" fill="none" stroke="${d}" stroke-width="2" opacity=".6"/>`,
+ jelly:(c,d,st)=>`<path d="M30 62 q-4 12 2 24 M42 64 q4 12 -2 26 M58 64 q-4 12 2 26 M70 62 q4 12 -2 24" fill="none" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/><path d="M18 64 A32 34 0 0 1 82 64 Q74 70 66 64 Q58 70 50 64 Q42 70 34 64 Q26 70 18 64Z" ${st}/>`,
+ eye:(c,d,st)=>`<circle cx="50" cy="54" r="37" ${st}/><ellipse cx="50" cy="54" rx="27" ry="18" fill="#f4f1ea" stroke="${d}" stroke-width="2.5"/><circle cx="50" cy="54" r="12" fill="#e6705f"/><circle cx="50" cy="54" r="6" fill="${K}"/><circle cx="46" cy="50" r="2.5" fill="#fff"/>`,
+ star:(c,d,st)=>`<path d="${starPath(50,56,44,24)}" ${st}/>`,
+ bolt:(c,d,st)=>`<path d="M60 6 L22 58 L46 58 L36 94 L80 40 L56 40 L70 6Z" ${st}/>`,
+ serpent:(c,d,st)=>`<ellipse cx="50" cy="85" rx="34" ry="10" ${st}/><ellipse cx="50" cy="73" rx="28" ry="10" ${st}/><circle cx="50" cy="46" r="24" ${st}/>`,
+};
+const FY={turtle:-16,jelly:-6,star:2,serpent:-6,ghost:-2,bolt:-4,bird:2};
+const TOP={cloud:22,blob:28,drop:16,bird:30,crystal:12,orb:30,golem:28,ghost:22,turtle:17,jelly:30,eye:17,star:12,bolt:8,serpent:22};
+const EYES={
+ round:(d,y)=>`<g stroke="${d}" stroke-width="2"><circle cx="40" cy="${y}" r="7" fill="${W}"/><circle cx="60" cy="${y}" r="7" fill="${W}"/></g><circle cx="41" cy="${y+1}" r="3.6" fill="${K}"/><circle cx="61" cy="${y+1}" r="3.6" fill="${K}"/><circle cx="42.2" cy="${y-.4}" r="1.2" fill="#fff"/><circle cx="62.2" cy="${y-.4}" r="1.2" fill="#fff"/>`,
+ angry:(d,y)=>EYES.round(d,y)+`<path d="M31 ${y-12} L46 ${y-6} M69 ${y-12} L54 ${y-6}" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/>`,
+ sleepy:(d,y)=>`<path d="M33 ${y} Q40 ${y+5} 47 ${y} M53 ${y} Q60 ${y+5} 67 ${y}" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,
+ one:(d,y)=>`<circle cx="50" cy="${y}" r="10" fill="${W}" stroke="${d}" stroke-width="2"/><circle cx="51" cy="${y+1}" r="5" fill="${K}"/><circle cx="53" cy="${y-1}" r="1.6" fill="#fff"/>`,
+ slit:(d,y)=>`<g stroke="${d}" stroke-width="2"><ellipse cx="40" cy="${y}" rx="7" ry="6" fill="#fff6c8"/><ellipse cx="60" cy="${y}" rx="7" ry="6" fill="#fff6c8"/></g><ellipse cx="40" cy="${y}" rx="1.8" ry="5" fill="${K}"/><ellipse cx="60" cy="${y}" rx="1.8" ry="5" fill="${K}"/>`,
+};
+const MOUTH={
+ smile:(d,y)=>`<path d="M43 ${y} Q50 ${y+6} 57 ${y}" fill="none" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/>`,
+ fang:(d,y)=>`<path d="M40 ${y} Q50 ${y+9} 60 ${y}Z" fill="${K}"/><path d="M43 ${y+.3} l2.5 4 l2.5 -4Z M52 ${y+.3} l2.5 4 l2.5 -4Z" fill="#fff"/>`,
+ o:(d,y)=>`<ellipse cx="50" cy="${y+1}" rx="3.6" ry="4.4" fill="${K}"/>`,
+ zig:(d,y)=>`<path d="M39 ${y} l4 3 l4 -3 l4 3 l4 -3 l4 3 l3 -3" fill="none" stroke="${K}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`,
+ flat:(d,y)=>`<path d="M44 ${y+1} H56" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/>`,
+ beak:(d,y)=>`<path d="M43 ${y-5} L57 ${y-5} L50 ${y+4}Z" fill="#f2a33a" stroke="#a5621a" stroke-width="1.5" stroke-linejoin="round"/>`,
+};
+const ACC={
+ blush:(c,d,ey)=>`<ellipse cx="31" cy="${ey+9}" rx="5" ry="3" fill="#ff8fa3" opacity=".55"/><ellipse cx="69" cy="${ey+9}" rx="5" ry="3" fill="#ff8fa3" opacity=".55"/>`,
+ horns:(c,d,ey,b)=>{const y=TOP[b];return`<path d="M33 ${y+12} L22 ${y-14} L45 ${y+4}Z M67 ${y+12} L78 ${y-14} L55 ${y+4}Z" fill="#f4efe6" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`},
+ crown:(c,d,ey,b)=>{const y=TOP[b];return`<path d="M34 ${y+6} L32 ${y-12} L42 ${y-4} L50 ${y-16} L58 ${y-4} L68 ${y-12} L66 ${y+6}Z" fill="#f2c94c" stroke="#a57a12" stroke-width="2" stroke-linejoin="round"/>`},
+ halo:(c,d,ey,b)=>`<ellipse cx="50" cy="${TOP[b]-10}" rx="18" ry="5" fill="none" stroke="#f2d06b" stroke-width="3"/>`,
+ antenna:(c,d,ey,b)=>{const y=TOP[b];return`<path d="M50 ${y+4} V${y-12}" stroke="${d}" stroke-width="3"/><circle cx="50" cy="${y-14}" r="4.5" fill="#f2d06b" stroke="${d}" stroke-width="2"/>`},
+ tufts:(c,d)=>`<path d="M30 42 L24 18 L42 33Z M70 42 L76 18 L58 33Z" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`,
+ ears:(c,d)=>`<path d="M24 46 L22 14 L46 32Z M76 46 L78 14 L54 32Z" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 37 L27 22 L39 31Z M72 37 L73 22 L61 31Z" fill="#ffb4a8"/>`,
+ wings:(c,d)=>`<path d="M24 52 C6 38 2 24 4 14 C14 26 22 30 30 40Z M76 52 C94 38 98 24 96 14 C86 26 78 30 70 40Z" fill="${c}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`,
+ sparks:()=>`<path d="M10 30 l7 6 l-4 2 l7 8 M90 30 l-7 6 l4 2 l-7 8" fill="none" stroke="#f2d06b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+ shine:()=>`<path d="M31 42 L37 34" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
+ swirl:(c,d)=>`<path d="M76 24 a6 6 0 1 1 -6 6 a3 3 0 1 1 3 -3" fill="none" stroke="${d}" stroke-width="2.4" stroke-linecap="round"/>`,
+ cracks:(c,d)=>`<path d="M30 78 l6 -6 l-2 -6 M68 76 l-5 -4 l3 -7" fill="none" stroke="${d}" stroke-width="2" stroke-linecap="round"/>`,
+ pilot:(c,d,ey,b,t)=>{const lc=t.lc||'#7a4a2a',ld=shade(lc,-.4);return`<ellipse cx="21" cy="58" rx="6" ry="10" fill="${lc}" stroke="${ld}" stroke-width="2.5"/><ellipse cx="79" cy="58" rx="6" ry="10" fill="${lc}" stroke="${ld}" stroke-width="2.5"/><path d="M20 50 Q20 22 50 22 Q80 22 80 50 Q66 42 50 42 Q34 42 20 50Z" fill="${lc}" stroke="${ld}" stroke-width="2.5" stroke-linejoin="round"/><path d="M34 40 H66" stroke="${ld}" stroke-width="3"/><g stroke="#3a2a1a" stroke-width="2.5"><circle cx="39" cy="33" r="7.5" fill="#9fd3f0"/><circle cx="61" cy="33" r="7.5" fill="#9fd3f0"/></g><path d="M46.5 33 H53.5" stroke="#3a2a1a" stroke-width="2.5"/><path d="M35 30 l3 -2 M57 30 l3 -2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`},
+ scarf:(c,d,ey,b,t)=>{const s=t.sc||'#e6705f',sd=shade(s,-.4);return`<path d="M26 80 Q50 92 74 80 L74 87 Q50 99 26 87Z" fill="${s}" stroke="${sd}" stroke-width="2.5" stroke-linejoin="round"/><path d="M62 88 L74 99 L64 100 L58 90Z" fill="${s}" stroke="${sd}" stroke-width="2.5" stroke-linejoin="round"/>`},
+ cap:()=>`<path d="M23 42 Q25 22 50 22 Q75 22 77 42Z" fill="#2b3a67" stroke="#141c38" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 42 H81" stroke="#141c38" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="32" r="4" fill="#f0b24a"/>`,
+};
+const BACK=['wings','tufts','ears','horns','crown','halo','antenna'];
+const HERO={b:'blob',c:'#f5cfa8',e:'round',m:'smile',a:['blush','pilot','scarf'],lc:'#7a4a2a',sc:'#e6705f'};
+function toonSVG(t,cls){if(!t)return'';const c=t.c,d=shade(c,-.45),fy=FY[t.b]||0,ey=52+fy,my=66+fy;const st=`fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"`;
+ let back='',front='';[].concat(t.a||[]).forEach(a=>{const r=ACC[a]?ACC[a](c,d,ey,t.b,t):'';if(BACK.includes(a))back+=r;else front+=r});
+ return`<svg viewBox="0 0 100 100" class="${cls||'toon'}" aria-hidden="true">${back}${BODY[t.b](c,d,st)}${front}${EYES[t.e]?EYES[t.e](d,ey):''}${MOUTH[t.m]?MOUTH[t.m](d,my):''}</svg>`}
+
+/* ---------- Effects ---------- */
+const vfx=(k,to,n)=>VQ.push({k,to,n});
+const num=(to,t,cls)=>VQ.push({k:'num',to,t,cls});
+const BOLT='<svg viewBox="0 0 40 150"><path d="M24 0 L8 62 L22 62 L10 150 L34 52 L20 52 L30 0Z" fill="#fff6c8" stroke="#f2d06b" stroke-width="2"/></svg>';
+function spawn(L,cls,x,y,style,html,ms){const d=document.createElement('div');d.className=cls;d.style.cssText=`left:${x}px;top:${y}px;${style||''}`;if(html!=null)d.innerHTML=html;L.appendChild(d);setTimeout(()=>d.remove(),ms||900);return d}
+function fxTarget(to){if(to==='foes')return document.querySelector('.foes');if(to==='orb')return document.querySelector('.orb');if(to==='hand')return document.querySelector('.hand');if(to==='app')return document.getElementById('app');return document.querySelector(`[data-fx="f${to}"]`)}
+const R=()=>Math.random()-.5;
+const EFX={
+ slash:(L,x,y)=>spawn(L,'vx slash',x,y,'--r:-35deg',null,500),
+ multi:(L,x,y,r,ev)=>{const n=ev.n||3;for(let k=0;k<n;k++)spawn(L,'vx slash',x+R()*24,y+R()*20,`--r:${[-35,30,-12,42][k%4]}deg;animation-delay:${k*90}ms`,null,800)},
+ heavy:(L,x,y)=>{spawn(L,'vx slash thick',x,y,'--r:-40deg',null,600);spawn(L,'vx slash thick',x,y,'--r:40deg;animation-delay:80ms',null,700);spawn(L,'vx ring',x,y,'animation-delay:120ms',null,800)},
+ sweep:(L,x,y,r)=>spawn(L,'vx sweep',x,y,`width:${r.width}px;height:${r.height*.7}px`,null,700),
+ meteor:(L,x,y,r)=>{spawn(L,'vx meteor',x,y,null,null,500);setTimeout(()=>{spawn(L,'vx ring big',x,y,null,null,800);spawn(L,'vx sweep fire',x,y,`width:${r.width}px;height:${r.height*.7}px`,null,700)},380)},
+ shield:(L,x,y)=>spawn(L,'vx shield',x,y,null,null,800),
+ buff:(L,x,y,r)=>{for(let k=0;k<7;k++)spawn(L,'vx spark',x+R()*Math.min(r.width,160),y+10,`animation-delay:${k*60}ms`,null,1200)},
+ curse:(L,x,y)=>spawn(L,'vx curse',x,y,null,null,900),
+ daze:(L,x,y)=>spawn(L,'vx curse grey',x,y,null,null,900),
+ heal:(L,x,y,r)=>{for(let k=0;k<5;k++)spawn(L,'vx plus',x+R()*Math.min(r.width,140),y,`animation-delay:${k*80}ms`,'+',1200)},
+ draw:(L,x,y,r)=>{for(let k=0;k<3;k++)spawn(L,'vx fly',r.left+24,r.top+r.height/2,`--dx:${Math.min(r.width*.5,180)}px;animation-delay:${k*90}ms`,null,900)},
+ energy:(L,x,y)=>spawn(L,'vx ring amber',x,y,null,null,700),
+ bolt:(L,x,y)=>spawn(L,'vx bolt',x,y,null,BOLT,500),
+ nova:(L,x,y)=>{spawn(L,'vx nova',x,y,null,null,1100);spawn(L,'vx ring big',x,y,'animation-delay:150ms',null,900)},
+ zap:(L,x,y)=>{spawn(L,'vx ring violet',x,y,null,null,700);spawn(L,'vx spark violet',x,y,null,null,800)},
+ ward:(L,x,y)=>spawn(L,'vx shield violet',x,y,null,null,800),
+ claw:(L,x,y)=>{for(let k=0;k<3;k++)spawn(L,'vx slash red',x+(k-1)*16,y,`--r:70deg;animation-delay:${k*50}ms`,null,600)},
+};
+function flushVfx(){if(!VQ.length)return;const L=document.getElementById('fxl'),q=VQ,cnt={};VQ=[];if(!L)return;let delay=0;
+ q.forEach(ev=>{const el=fxTarget(ev.to);if(!el)return;const r=el.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height*(ev.to==='foes'?.55:.42);
+  if(ev.k==='num'){const n=cnt[ev.to]=(cnt[ev.to]||0)+1;spawn(L,'vx vn n-'+ev.cls,cx,cy-10,`--k:${n-1}`,ev.t,1300);
+   if(ev.cls==='dmg'||ev.cls==='mdmg'){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');if(el.classList.contains('me')&&!RM)spawn(L,'vx hurt',0,0,null,null,600)}return}
+  if(RM)return;const f=EFX[ev.k];if(f)f(L,cx,cy,r,ev)})}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ---------- Animated sky: one canvas behind the app, 30fps cap, paused when hidden ---------- */
+const Sky=(()=>{let cv,cx,w=400,h=800,tier=5,on=true,raf=0,last=0,flash=0,nextFlash=0,bolt=null,ready=false;const clouds=[],rain=[],stars=[],streaks=[],blobs=[];
+ const PAL={1:['#1b2c55','#3d5f95','rgba(225,235,255,'],2:['#12172e','#2a2f55','rgba(175,185,220,'],3:['#0f2124','#264a3e','rgba(175,220,185,'],4:['#0d0d1c','#2a2440','rgba(150,140,195,'],5:['#04050e','#161b3d','rgba(205,205,255,'],
+  6:['#120a14','#3a1a24','rgba(255,190,150,'],7:['#03121a','#0c3236','rgba(180,255,220,'],8:['#0b0720','#26144a','rgba(210,180,255,'],9:['#010208','#0a1230','rgba(190,215,255,'],10:['#140f05','#3a2a10','rgba(255,236,190,']};
+ const CLOUDY={1:1,2:1,3:1,4:1,5:1,10:1},STARRY={4:.25,5:.55,6:.35,7:.5,8:.45,9:.8};
+ const rf=Math.random;
+ function mkCloud(layer,x){const s=layer?1:.62;return{layer,x,y:h*(layer?.42:.06)+rf()*h*(layer?.5:.42),r:(26+rf()*40)*s*Math.max(.8,w/420),v:(layer?16:7)*(.6+rf()*.8),a:layer?.11:.07}}
+ function seed(){clouds.length=0;for(let i=0;i<10;i++)clouds.push(mkCloud(i<6?0:1,rf()*w));rain.length=0;for(let i=0;i<80;i++)rain.push({x:rf()*w,y:rf()*h,l:8+rf()*14,s:320+rf()*260});
+  stars.length=0;for(let i=0;i<160;i++)stars.push({x:rf()*w,y:rf()*h*.9,r:rf()*1.3+.3,p:rf()*6});streaks.length=0;for(let i=0;i<20;i++)streaks.push({x:rf()*w,y:rf()*h,l:60+rf()*150,s:280+rf()*320});
+  blobs.length=0;for(let i=0;i<4;i++)blobs.push({x:rf()*w,y:rf()*h*.7,r:(90+rf()*120)*Math.max(.8,w/420),c:['120,160,255','190,120,255','90,220,230','255,150,200'][i],v:4+rf()*6})}
+ function resize(){if(!cv)return;const d=Math.min(1.5,window.devicePixelRatio||1);w=innerWidth;h=innerHeight;cv.width=Math.round(w*d);cv.height=Math.round(h*d);cx.setTransform(d,0,0,d,0,0);seed();draw()}
+ function cloud(c,col){cx.fillStyle=col+c.a+')';for(let k=-2;k<=2;k++){cx.beginPath();cx.arc(c.x+k*c.r*.55,c.y+Math.abs(k)*c.r*.16,c.r*(1-Math.abs(k)*.18),0,6.3);cx.fill()}}
+ function mkBolt(){const pts=[];let x=w*(.15+rf()*.7),y=0;while(y<h*.55){pts.push([x,y]);x+=(rf()-.5)*46;y+=18+rf()*26}return pts}
+ function update(dt){const wind=tier===4?3.2:1;clouds.forEach(c=>{c.x-=c.v*dt*wind;if(c.x<-c.r*3)Object.assign(c,mkCloud(c.layer,w+c.r*3))});
+  if(tier===3)rain.forEach(r=>{r.y+=r.s*dt;r.x-=r.s*dt*.25;if(r.y>h){r.y=-20;r.x=rf()*w*1.2}});
+  if(tier===4)streaks.forEach(s=>{s.x-=s.s*dt;if(s.x<-s.l){s.x=w+rf()*80;s.y=rf()*h}});
+  if(tier===6)streaks.forEach(s=>{s.x-=s.s*dt*.8;s.y+=s.s*dt*.55;if(s.x<-s.l||s.y>h+s.l){s.x=rf()*w*1.4;s.y=-rf()*h*.5}});
+  if(tier===9)blobs.forEach(b=>{b.x+=b.v*dt;if(b.x-b.r>w)b.x=-b.r});
+  if(tier===2||tier===8){const now=performance.now()/1000;if(now>nextFlash){flash=1;bolt=mkBolt();nextFlash=now+(tier===8?2:3)+rf()*5}flash=Math.max(0,flash-dt*2.2)}}
+ function aurora(t,cols,amp,width){for(let k=0;k<cols.length;k++){cx.beginPath();for(let x=0;x<=w;x+=12){const y=h*(.16+k*.07)+Math.sin(x/90+t*.4+k)*amp+Math.sin(x/37+t*.7)*6;x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.strokeStyle=cols[k];cx.lineWidth=width;cx.stroke()}}
+ function draw(){if(!cx)return;const p=PAL[tier],t=performance.now()/1000;const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,p[0]);g.addColorStop(1,p[1]);cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  if(STARRY[tier]){const base=STARRY[tier];stars.forEach((s,i)=>{if(tier!==9&&i>110)return;const a=base+.35*Math.sin(t*1.6+s.p);cx.fillStyle=`rgba(255,255,255,${Math.max(0,a)})`;cx.fillRect(s.x,s.y,s.r,s.r)})}
+  if(tier===9)blobs.forEach(b=>{const gr=cx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);gr.addColorStop(0,`rgba(${b.c},.13)`);gr.addColorStop(1,`rgba(${b.c},0)`);cx.fillStyle=gr;cx.fillRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2)});
+  if(tier===5)aurora(t,['rgba(108,197,138,.10)','rgba(90,168,240,.09)','rgba(176,124,240,.08)'],18,22);
+  if(tier===7)aurora(t,['rgba(108,240,176,.20)','rgba(80,220,200,.15)','rgba(140,255,200,.12)','rgba(120,180,255,.10)'],30,34);
+  if(tier===8){const a=.08+.06*Math.sin(t*1.3);const gr=cx.createRadialGradient(w/2,h*.3,0,w/2,h*.3,h*.7);gr.addColorStop(0,`rgba(176,124,240,${a})`);gr.addColorStop(1,'rgba(176,124,240,0)');cx.fillStyle=gr;cx.fillRect(0,0,w,h)}
+  if(tier===10){cx.save();cx.translate(w/2,-h*.1);for(let k=0;k<7;k++){cx.rotate(.26+.02*Math.sin(t*.3+k));cx.fillStyle=`rgba(255,226,150,${.035+.02*Math.sin(t*.8+k)})`;cx.fillRect(-14,0,28,h*1.4)}cx.restore()}
+  if(CLOUDY[tier])clouds.forEach(c=>{if(!c.layer)cloud(c,p[2])});
+  if(tier===3){cx.strokeStyle='rgba(170,230,160,.28)';cx.lineWidth=1;cx.beginPath();rain.forEach(r=>{cx.moveTo(r.x,r.y);cx.lineTo(r.x-r.l*.25,r.y+r.l)});cx.stroke()}
+  if(tier===4){cx.strokeStyle='rgba(190,180,230,.16)';cx.lineWidth=1.2;cx.beginPath();streaks.forEach(s=>{cx.moveTo(s.x,s.y);cx.lineTo(s.x+s.l,s.y+s.l*.05)});cx.stroke()}
+  if(tier===6){streaks.forEach((s,i)=>{if(i>11)return;const gr=cx.createLinearGradient(s.x,s.y,s.x+s.l*.8,s.y-s.l*.55);gr.addColorStop(0,'rgba(255,220,170,.85)');gr.addColorStop(1,'rgba(255,140,80,0)');cx.strokeStyle=gr;cx.lineWidth=2;cx.beginPath();cx.moveTo(s.x,s.y);cx.lineTo(s.x+s.l*.8,s.y-s.l*.55);cx.stroke()})}
+  if((tier===2||tier===8)&&flash>0&&bolt){const c=tier===8?'215,180,255':'200,210,255';cx.fillStyle=`rgba(${c},${flash*.14})`;cx.fillRect(0,0,w,h);cx.strokeStyle=tier===8?`rgba(225,200,255,${Math.min(1,flash*1.3)})`:`rgba(255,246,200,${Math.min(1,flash*1.3)})`;cx.lineWidth=2;cx.beginPath();bolt.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));cx.stroke()}
+  if(CLOUDY[tier])clouds.forEach(c=>{if(c.layer)cloud(c,p[2])})}
+ function loop(){cancelAnimationFrame(raf);if(!ready)return;if(!on||RM||document.hidden){draw();return}
+  const step=ts=>{if(!on||document.hidden)return;if(ts-last>=33){update(Math.min(.1,(ts-last)/1000||.033));draw();last=ts}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+ function init(){cv=document.getElementById('sky');if(!cv||!cv.getContext)return;cx=cv.getContext('2d');if(!cx)return;ready=true;try{on=localStorage.getItem('ycs-anim')!=='0'}catch(e){}
+  resize();addEventListener('resize',resize);document.addEventListener('visibilitychange',loop);loop()}
+ return{init,set(t){if(t!==tier){tier=t;flash=0;if(ready&&(!on||RM))draw()}},toggle(v){on=v;try{localStorage.setItem('ycs-anim',v?'1':'0')}catch(e){}loop()},get on(){return on}}})();
+
+/* ---------- Chiptune music: square lead, triangle bass, noise drums. Original tunes. ---------- */
+const Music=(()=>{let ac=null,master=null,noise=null,on=true,cur='map',timer=0,step=0,next=0;
+ try{on=localStorage.getItem('ycs-music')!=='0'}catch(e){}
+ const N=s=>{const m=/^([A-G])([#b]?)(\d)$/.exec(s);if(!m)return null;const n={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12*(+m[3]+1);return 440*Math.pow(2,(n-69)/12)};
+ const T=s=>s.replace(/\|/g,' ').trim().split(/\s+/);
+ const rep=(s,n)=>Array(n).fill(s).join(' ');
+ const TR={
+  map:{bpm:100,
+   lead:T('E5 - G5 - C6 - B5 A5 | G5 - E5 - D5 - . . | F5 - A5 - D6 - C6 B5 | C6 - - - . . G5 - | E5 - G5 - C6 - D6 E6 | D6 - C6 - A5 - G5 - | F5 - E5 - D5 - G5 - | C5 - - - . . . .'),
+   bass:T('C3 . G3 . C4 . G3 . | G2 . D3 . G3 . D3 . | F2 . C3 . F3 . C3 . | C3 . G3 . C4 . G3 . | C3 . G3 . C4 . G3 . | A2 . E3 . A3 . E3 . | F2 . C3 . G2 . D3 . | C3 . G3 . C4 . . .'),
+   drum:T(rep('k . h . s . h . | k . h . s . h h',4))},
+  battle:{bpm:138,
+   lead:T('A5 - E5 A5 C6 - B5 A5 | G5 - D5 G5 B5 - A5 G5 | F5 - C5 F5 A5 - G5 F5 | E5 - G#5 - B5 - E6 - | A5 - C6 - E6 - D6 C6 | B5 - G5 - D6 - C6 B5 | A5 - F5 - C6 - B5 A5 | G#5 - E5 - G#5 - B5 -'),
+   bass:T('A2 A3 A2 A3 A2 A3 A2 A3 | G2 G3 G2 G3 G2 G3 G2 G3 | F2 F3 F2 F3 F2 F3 F2 F3 | E2 E3 E2 E3 E2 E3 E2 E3 | A2 A3 A2 A3 A2 A3 A2 A3 | G2 G3 G2 G3 G2 G3 G2 G3 | F2 F3 F2 F3 F2 F3 F2 F3 | E2 E3 E2 E3 E2 E3 E2 E3'),
+   drum:T(rep('k h s h k k s h',8))},
+  boss:{bpm:156,
+   lead:T('D5 D5 F5 D5 A5 - G5 F5 | E5 E5 G5 E5 C6 - A5 G5 | Bb5 - A5 G5 F5 - E5 D5 | C#5 - E5 - A5 - C#6 - | D6 - A5 - F5 - A5 - | C6 - G5 - E5 - G5 - | Bb5 - F5 - D5 - Bb5 - | A5 - E5 - C#6 - A5 -'),
+   bass:T('D2 D3 D2 D3 D2 D3 D2 D3 | C2 C3 C2 C3 C2 C3 C2 C3 | Bb1 Bb2 Bb1 Bb2 Bb1 Bb2 Bb1 Bb2 | A1 A2 A1 A2 A1 A2 A1 A2 | D2 D3 D2 D3 D2 D3 D2 D3 | C2 C3 C2 C3 C2 C3 C2 C3 | Bb1 Bb2 Bb1 Bb2 Bb1 Bb2 Bb1 Bb2 | A1 A2 A1 A2 A1 A2 A1 A2'),
+   drum:T(rep('k h s h k s s h',8))},
+ };
+ const span=(a,i)=>{let n=1;while(a[(i+n)%a.length]==='-'&&n<a.length)n++;return n};
+ function tone(type,f,t,d,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setValueAtTime(v,t+Math.max(.01,d-.03));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.02)}
+ function hitN(t,d,v,hp){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+d)}
+ function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);g.connect(master);o.start(t);o.stop(t+.15)}
+ function tick(){if(!ac)return;const tr=TR[cur],sp=60/tr.bpm/2;
+  while(next<ac.currentTime+.15){[['lead','square',.07],['bass','triangle',.2]].forEach(([k,type,v])=>{const a=tr[k],j=step%a.length,f=N(a[j]);if(f)tone(type,f,next,span(a,j)*sp*.92,v)});
+   const dr=tr.drum[step%tr.drum.length];if(dr==='k')kick(next);else if(dr==='s')hitN(next,.12,.18,1500);else if(dr==='h')hitN(next,.03,.06,7000);
+   next+=sp;step++}}
+ function start(){if(!on||document.hidden)return;if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{ac=new C()}catch(e){return}
+   master=ac.createGain();master.gain.value=.45;master.connect(ac.destination);noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const ch=noise.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
+  if(ac.state==='suspended')ac.resume();if(!timer){next=ac.currentTime+.06;timer=setInterval(tick,30)}}
+ function stop(){clearInterval(timer);timer=0;if(ac&&ac.state==='running')ac.suspend()}
+ document.addEventListener('visibilitychange',()=>{document.hidden?stop():start()});
+ return{unlock:start,set(t){if(t===cur)return;cur=t;step=0;if(ac)next=ac.currentTime+.06},toggle(){on=!on;try{localStorage.setItem('ycs-music',on?'1':'0')}catch(e){}on?start():stop()},get on(){return on}}})();
+function trackNow(){if(screen==='pvp')return P&&P.phase==='battle'?'battle':'map';if(screen==='game'&&S&&S.phase==='combat'&&S.cb)return['warden','lord','final'].includes(S.cb.kind)?'boss':'battle';return'map'}
+
+/* ---------- Views ---------- */
+function hud(hp,max,label,mt,mb,btns){return`<header class="hud"><div class="hpw"><div class="hpl"><span>${label}</span><b class="num">${fmt(hp)}/${fmt(max)}</b></div><div class="bar"><i style="width:${Math.max(0,hp/max*100)}%"></i></div></div><div class="fl"><span>${mt}</span><b class="num">${mb}</b></div>${btns}</header>`}
+function hudPve(){const hp=S.cb?S.cb.f[0].hp:S.hp,b=biomeOf(Math.max(1,S.f));return hud(hp,S.maxHp,'生命',`云域 ${b} · ${BIOMES[b].n}`,`第 ${S.f} 层`,`<button class="ghost" data-a="deck">${S.cb?'牌组':'工坊'} <b class="num">${S.deck.length}</b></button><button class="ghost icon${Music.on?'':' off'}" data-a="music" aria-label="背景音乐">♪</button><button class="ghost icon" data-a="home" aria-label="回到首页" ${busy?'disabled':''}>⌂</button>`)}
+function stChips(st){let h='';if(st.str)h+=`<span class="chip s">力量 ${st.str}</span>`;if(st.int)h+=`<span class="chip m">法强 ${st.int}</span>`;if(st.weak)h+=`<span class="chip w">虚弱 ${st.weak}</span>`;if(st.vul)h+=`<span class="chip v">易伤 ${st.vul}</span>`;
+ if(st.plate)h+=`<span class="chip b">坚甲 ${st.plate}</span>`;if(st.runes)h+=`<span class="chip m">符文 ${st.runes}</span>`;if(st.nb)h+=`<span class="chip b">下回合格挡 ${st.nb}</span>`;if(st.thorns)h+=`<span class="chip s">荆棘 ${st.thorns}</span>`;if(st.regen)h+=`<span class="chip g">再生 ${st.regen}</span>`;if(st.draw)h+=`<span class="chip">风眼 ${st.draw}</span>`;if(st.tempo)h+=`<span class="chip s">蓄能 ${st.tempo}</span>`;if(st.static)h+=`<span class="chip m">静电 ${st.static}</span>`;if(st.phoenix)h+=`<span class="chip g">涅槃</span>`;if(st.keep)h+=`<span class="chip b">防御保留</span>`;if(st.na)h+=`<span class="chip s">蓄势 +${st.na}</span>`;if(st.rf)h+=`<span class="chip s">反伤 ${st.rf}</span>`;if(st.sap)h+=`<span class="chip w">震慑 −${st.sap}</span>`;return h}
+function resChips(r){if(r&&r.p&&r.p===r.m)return`<span class="chip r">减伤 ${Math.round(r.p*100)}%</span>`;let h='';if(r&&r.p)h+=`<span class="chip r">物抗 ${Math.round(r.p*100)}%</span>`;if(r&&r.m)h+=`<span class="chip r">魔抗 ${Math.round(r.m*100)}%</span>`;return h}
+function defChips(o){return(o.block?`<span class="chip b">格挡 ${fmt(o.block)}</span>`:'')+(o.ward?`<span class="chip m">结界 ${fmt(o.ward)}</span>`:'')}
+function intentChips(m,e,h){let s='';if(m.atk)s+=`<span class="it atk">攻<b class="num">${calc(sc(m.atk[0],e),e,h,'p')}${m.atk[1]>1?'×'+m.atk[1]:''}</b></span>`;if(m.mag)s+=`<span class="it mag">法<b class="num">${calc(sc(m.mag[0],e),e,h,'m')}${m.mag[1]>1?'×'+m.mag[1]:''}</b></span>`;
+ if(m.def)s+=`<span class="it def">守</span>`;if(m.wd)s+=`<span class="it wd">障</span>`;if(m.str)s+=`<span class="it buf">强</span>`;if(m.heal)s+=`<span class="it heal">吸</span>`;if(m.pweak||m.pvul)s+=`<span class="it cur">咒</span>`;if(m.daze)s+=`<span class="it cur">塞</span>`;return s}
+function foeEl(e,i,tg,B){const d=FOES[e.k];if(e.hp<=0)return`<div class="foe dead" data-fx="f${i}"><div class="intent"></div>${toonSVG(e.toon)}<div class="fname">${e.name}</div><div class="gone">已击退</div></div>`;
+ return`<button class="foe${tg?' tgt':''}${B.acting===i?' acting':''}${['w','l','f'].includes(d.role)?' boss':''}" data-a="foe" data-i="${i}" data-fx="f${i}" aria-label="${e.name}"><div class="intent">${e.intent.map(id=>intentChips(MOVES[id],e,B.f[0])).join('<i class="sep"></i>')}</div>${toonSVG(e.toon)}<div class="fname">${e.name}</div><div class="fbar"><i style="width:${e.hp/e.max*100}%"></i><span class="num">${fmt(e.hp)}/${fmt(e.max)}</span></div><div class="chips">${defChips(e)}${resChips(e.res)}${stChips(e.st)}</div></button>`}
+function oppEl(o,i,tg){return`<button class="opp${tg?' tgt':''}" data-a="foe" data-i="${i}" data-fx="f${i}">${toonSVG(o.toon)}<div class="oinfo"><b>${o.name}</b><div class="fbar"><i style="width:${o.hp/o.max*100}%"></i><span class="num">${o.hp}/${o.max}</span></div><div class="chips">${defChips(o)}${stChips(o.st)}</div><small>手牌 ${o.hand.length} · 抽牌堆 ${o.draw.length} · 弃牌堆 ${o.disc.length}</small></div></button>`}
+const dtag=d=>d.dt?`<span class="dtag ${d.dt}">${d.dt==='m'?'法':'物'}</span>`:'';
+function cardMini(c,i,h,live){const d=CARDS[c.id],why=canPlay(h,c),capped=(h.used[c.id]||0)>=limOf(c.id),ok=live&&!why;
+ return`<button class="card mini rar${d.r>=0?qOf(c):0} t-${d.t}${c.lv?' up':''}${SEL===i?' sel':''}${ok?'':' off'}" data-a="card" data-i="${i}"><span class="cost num">${d.un?'–':cost(c)}</span>${capped?'<span class="limtag">已满</span>':dtag(d)}<b class="cname">${nm(c)}</b><p class="cdesc">${desc(c)}</p></button>`}
+function cardBig(c,extra){const d=CARDS[c.id],q=qOf(c);return`<div class="card big rar${d.r>=0?q:0} t-${d.t}${c.lv?' up':''}"><span class="cost num">${d.un?'–':cost(c)}</span><span class="tband">${TYPE[d.t]}${d.r>=0?` · <span class="rn">${RN[q]}${qBoost(c)?'↑':''}</span>`:''}</span><b class="cname">${nm(c)}</b><p class="cdesc">${desc(c)}</p>${d.t!=='sta'?`<span class="cfoot">${dtag(d)}<span>每回合限 ${limOf(c.id)}</span></span>`:''}${extra||''}</div>`}
+
+function rBattle(my){const B=BB(),h=B.f[my],pvp=B.mode==='pvp',myTurn=!pvp||B.cur===my;const sel=SEL>=0&&myTurn?h.hand[SEL]:null,sd=sel&&CARDS[sel.id],fo=foesOf(my);const tg=!!(sd&&sd.tg&&!busy);
+ const many=B.f.length-1>3;
+ const top=pvp?`<section class="foes vs">${oppEl(B.f[1-my],1-my,tg)}</section>`:`<section class="foes${many?' many':''}">${B.f.map((e,i)=>i?foeEl(e,i,tg,B):'').join('')}</section>`;
+ let det;
+ if(!myTurn)det=`<b>${B.f[B.cur].name} 的回合</b><p>等待对手出牌…</p>`;
+ else if(sd){const why=canPlay(h,sel),left=limOf(sel.id)-(h.used[sel.id]||0);const hint=why||(sd.tg&&fo.length>1?'点一个目标打出':'再点一次打出');
+  det=`<b>${nm(sel)} <span class="dc">· ${sd.un?'–':cost(sel)} 能量${sd.un?'':` · 本回合还可打出 ${Math.max(0,left)} 张`}</span></b><p>${desc(sel)}</p><span class="hint">${hint}</span>`}
+ else if(busy&&B.pending)det=`<b>敌方行动中</b><p>注意它们打出的牌。</p>`;
+ else if(pvp){const lg=(B.log||[]).filter(l=>l.s!==my).slice(-5).map(l=>l.n);det=`<b>你的回合</b><p>${lg.length?'对手上回合打出：'+lg.join('、'):'点一张牌查看效果。'}</p>`}
+ else det=`<b>第 ${B.turn} 回合 · ${B.n} 只敌人</b><p>攻＝物理，用格挡防；法＝魔法，用结界防。点敌人查看卡牌池。</p>`;
+ const H=pvp?hud(h.hp,h.max,h.name,'回合',String(B.turn),`<button class="ghost icon${Music.on?'':' off'}" data-a="music" aria-label="背景音乐">♪</button><button class="ghost" data-a="pexit">${confirmExit?'确认退出':'退出'}</button>`):hudPve();
+ return H+`<main class="arena">${top}<section class="me" data-fx="f${my}">${toonSVG(pvp?PTOON[my]:HERO,'avatar')}<div class="orb${h.energy?'':' empty'}"><b>${h.energy}</b><small>/${h.maxE+(h.st.tempo||0)}</small></div><div class="defs"><span class="myblock num">格挡 ${fmt(h.block)}</span><span class="myward num">结界 ${fmt(h.ward)}</span></div><div class="chips">${resChips(h.res)}${stChips(h.st)}</div></section>
+ <section class="detail">${det}</section>
+ <section class="hand${myTurn?'':' wait'}" id="hand">${h.hand.length?h.hand.map((c,i)=>cardMini(c,i,h,myTurn&&!busy)).join(''):'<div class="emptyhand">手牌已空</div>'}</section>
+ <footer class="foot"><button class="pile" data-a="pile" data-v="draw">抽 <b class="num">${h.draw.length}</b></button><button class="pile" data-a="pile" data-v="disc">弃 <b class="num">${h.disc.length}</b></button>${h.exh.length?`<button class="pile" data-a="pile" data-v="exh">消 <b class="num">${h.exh.length}</b></button>`:''}
+ <button class="endbtn" data-a="end" ${busy||!myTurn?'disabled':''}>${!myTurn?'对手回合':busy?'等待…':'结束回合'}</button></footer></main>`}
+
+function nextOf(f,test){for(let g=f;g<=MAXF;g++)if(test(g))return g;return null}
+function xpBlock(){const need=xpNeed(S.lvl);return`<div class="xp">${toonSVG(HERO,'avatar')}<div class="xpl"><b>Lv ${S.lvl}</b><span class="num">经验 ${S.xp}/${need}</span></div><div class="bar xpbar"><i style="width:${S.xp/need*100}%"></i></div></div>`}
+function nodeHTML(k){const b=biomeOf(S.f),R=ROSTER[b];let icon,title,sub;
+ if(k==='fight'){const mx=nMax(S.f),lo=Math.max(1,mx-2);icon='<span class="seal">战</span>';title='遭遇';sub=`${lo===mx?mx:lo+'–'+mx} 只敌人 · 经验 ${xpGain('fight',mx,S.f)} 左右 · 云晶`}
+ else if(k==='hard'){icon='<span class="seal">强</span>';title='强敌';sub='多一只敌人、更强 · 经验与云晶 ×1.6 · 卡牌品质更高'}
+ else if(k==='event'){icon='<span class="seal">？</span>';title='奇遇';sub='不给经验与云晶 · 每 5 层最多一次'}
+ else{const fk=k==='final'?'thunderlord':k==='lord'?R.lord:k==='warden'?R.warden:R.elite,d=FOES[fk];icon=toonSVG(d.toon);
+  title=`${ROLE[d.role]} · ${d.n}`;sub=k==='elite'?'强度按当前层 +10 · 战后可进休整站':k==='final'?'第 999 层 · 每回合打出 3 张牌':`每回合打出 2 张牌 · 战后选择改装，可进休整站`}
+ return`<button class="node n-${k}" data-a="node" data-v="${k}">${icon}<span><b>${title}</b><small>${sub}</small></span></button>`}
+function rMap(){const note=S.note;S.note=null;const b=biomeOf(S.f);
+ const segs=Array.from({length:10},(_,i)=>{const k=i+1,p=k<b?100:k>b?0:((S.f-1)%100+1);return`<i style="--tc:${BIOMES[k].c};--p:${p}%"></i>`}).join('');
+ const ne=nextOf(S.f,g=>floorType(g)==='elite'),nw=nextOf(S.f,g=>floorType(g)==='warden'),nl=nextOf(S.f,g=>['lord','final'].includes(floorType(g)));
+ return hudPve()+`<main class="map"><div><p class="eyebrow">第 ${S.f} / ${MAXF} 层 · 云域 ${b} ${BIOMES[b].n}</p><div class="tiers">${segs}</div></div>
+ ${xpBlock()}
+ <div class="miles"><span>云晶 <b class="num">${fmt(S.cry)}</b></span><span>能量 <b class="num">${S.maxE}</b> · 抽牌 <b class="num">${S.drawN}</b></span>${S.perm.str||S.perm.int?`<span>力量 <b class="num">${S.perm.str}</b> · 法强 <b class="num">${S.perm.int}</b></span>`:''}${S.perm.dr?`<span>减伤 <b class="num">${Math.round(S.perm.dr*100)}%</b></span>`:''}<span>传说 <b class="num">${S.leg||0}/3</b></span>${S.myth&&S.myth.shown<S.myth.max?'<span class="myth">本局神话牌可能现身</span>':''}</div>
+ <div class="miles dim">${ne?`<span>精英 第 ${ne} 层</span>`:''}${nw?`<span>守关 第 ${nw} 层</span>`:''}${nl?`<span>${nl===MAXF?'雷公':'领主'} 第 ${nl} 层</span>`:''}</div>
+ ${note?`<p class="note">${note}</p>`:''}<div class="nodes">${S.opts.map(nodeHTML).join('')}</div>
+ <div class="row2"><button class="ghost" data-a="ws">工坊 · 升级与合成</button><button class="ghost" data-a="atlas">大地图 · 图鉴</button></div></main>`}
+function gainNote(){const g=S.gain;if(!g)return'';return`<p class="note">+${fmt(g.cr)} 云晶 · +${g.xp} 经验${g.up?` · <b>升到 Lv ${S.lvl}</b>，最大生命提高`:''}</p>`}
+function rReward(){const lab={elite:'精英已击退',warden:'守关已击退',lord:'领主已击退',hard:'强敌已击退',fight:'战斗胜利'}[S.rewKind]||'战斗胜利';const note=S.note;S.note=null;
+ return hudPve()+`<main class="pane"><p class="eyebrow">${lab} · 第 ${S.f} 层</p>${gainNote()}${note?`<p class="note">${note}</p>`:''}<h2>${S.rew.length?'选一张牌加入牌组':'没有可加入的牌'}</h2>${S.rew.length?'':`<p class="lede">这一档能掉落的牌，你牌组里的原始品质版本都已到持有上限。把同名牌三张合成更高品质，就能腾出位置。这次奖励折算为 ${fmt(S.rewCry)} 云晶。</p>`}
+ <div class="${S.rew.length>3?'grid2':'grid3'}">${S.rew.map((c,k)=>{const n=countOf(c.id),sq=S.deck.filter(x=>x.id===c.id&&qOf(x)===qOf(c)).length;return`<button class="cardbtn" data-a="rew" data-i="${k}">${cardBig(c,n?`<span class="own">已有 ${n} 张${sq===2?' · 凑齐 3 张可合成更高品质':''}</span>`:'')}</button>`}).join('')}</div><button class="${S.rew.length?'ghost':'primary'} wide" data-a="skip">${S.rew.length?'跳过':`领取 ${fmt(S.rewCry)} 云晶`}</button></main>`}
+function boonList(keys,tab,act){return`<div class="nodes">${keys.map(k=>`<button class="node" data-a="${act}" data-v="${k}"><span class="seal">${tab[k].n[0]}</span><span><b>${tab[k].n}</b><small>${tab[k].d()}</small></span></button>`).join('')}</div>`}
+function rLvUp(){return hudPve()+`<main class="pane"><p class="eyebrow">等级提升 · Lv ${S.lvl-S.lvPend}${S.lvPend?` · 还有 ${S.lvPend} 次`:''}</p>${gainNote()}<h2>选择一项增幅</h2><p class="lede">增幅的数值会随层数提高。</p>${boonList(S.lvOpts,LVB,'lvb')}</main>`}
+function rBoon(){return hudPve()+`<main class="pane"><p class="eyebrow">${S.rewKind==='lord'?'领主':'守关'}已击退 · 第 ${S.f} 层</p>${gainNote()}<h2>选择一项改装</h2><p class="lede">改装永久生效。之后还有卡牌奖励和休整站。</p>${boonList(S.boons,BOSSB,'boon')}</main>`}
+function rRestOffer(){const h=Math.min(Math.round(S.maxHp*.3),S.maxHp-S.hp),k=1+Math.floor(S.f/150),ft=floorType(S.f);
+ return hudPve()+`<main class="pane"><p class="eyebrow">额外轮次 · 不计入层数</p><h2>休整站</h2><p class="lede">刚击退第 ${S.f} 层的${ft==='elite'?'精英':ft==='warden'?'守关':'领主'}。进入第 ${S.f+1} 层之前，可以停下来休整一次。</p>
+ <div class="nodes"><button class="node n-rest" data-a="rest_heal"><span class="seal">憩</span><span><b>小睡</b><small>回复 ${fmt(h)} 生命（当前 ${fmt(S.hp)}/${fmt(S.maxHp)}）</small></span></button>
+ <button class="node n-event" data-a="rest_up"><span class="seal">锻</span><span><b>打磨</b><small>随机 ${k} 张牌等级 +1</small></span></button>
+ <button class="node" data-a="rest_skip"><span class="seal">→</span><span><b>继续航程</b><small>不休整，直接前往第 ${S.f+1} 层</small></span></button></div>
+ <div class="row2"><button class="ghost" data-a="ws">工坊 · 云晶 ${fmt(S.cry)}</button><button class="ghost" data-a="atlas">大地图</button></div></main>`}
+function rEvent(){const e=EVENTS[S.ev];return hudPve()+`<main class="pane"><p class="eyebrow">奇遇 · 第 ${S.f} 层</p><h2>${e.n}</h2><p class="lede">${e.t}</p>
+ <div class="nodes">${e.o.map(o=>{let sub=o[1];if(o[2]==='buy')sub=`花费 ${buyCost()} 云晶（你有 ${fmt(S.cry)}），获得一张高品质牌`;if(o[2]==='spring_cry')sub=`获得 ${evCry()} 云晶`;if(o[2]==='bea_cry')sub=`获得 ${Math.round(evCry()*.7)} 云晶`;
+  return`<button class="node" data-a="ev" data-v="${o[2]}" ${o[2]==='buy'&&S.cry<buyCost()?'disabled':''}><span><b>${o[0]}</b><small>${sub}</small></span></button>`}).join('')}</div></main>`}
+function rWorkshop(){const up=WS.mode==='up',list=S.deck.map((c,idx)=>({id:c.id,lv:c.lv,q:c.q,idx}));sortCards(list);
+ let bar='';
+ if(up){const i=WS.sel[0],c=i!=null&&S.deck[i];
+  if(c){const p=upCost(c),d=CARDS[c.id],ch=lvChange(c);bar=`<p><b>${nm(c)} → ${d.n}+${(c.lv||0)+1}</b>　<span class="msub">${ch.items.join('；')}</span></p><p class="msub nextd">升级后：${ch.html}</p>${ch.miles.length?`<p class="msub miles2">之后的额外变化　${ch.miles.join('　')}</p>`:''}<button class="primary" data-a="wsup" ${S.cry<p?'disabled':''}>升级 · 消耗 ${fmt(p)} 云晶</button>`}
+  else bar=`<p class="msub">点一张牌查看升级效果和费用。每升一级，这张牌的主属性提高约 30%（至少 +1）：攻击牌是伤害，防御牌是格挡/结界，技能和能力牌是它的核心数值（蓄势、回复、反伤、减益等）。抽牌、能量、减益层数会在特定等级提升，单独标出。</p>`}
+ else{const p=fusionPlan(WS.sel);bar=`<p class="msub">${p.msg}</p><div class="row2"><button class="ghost" data-a="wsclear" ${WS.sel.length?'':'disabled'}>清除选择</button><button class="primary" data-a="wsfuse" ${p.ok&&S.cry>=p.fc?'':'disabled'}>${p.ok&&p.fc?`合成 · 消耗 ${fmt(p.fc)} 云晶`:'合成'}</button></div>`}
+ const fl=WS.flash;WS.flash=null;
+ return hudPve()+`<main class="pane ws"><div class="ahead"><div><p class="eyebrow">工坊 · 牌组 ${S.deck.length} 张</p><h2>云晶 <span class="num">${fmt(S.cry)}</span></h2></div><button class="ghost" data-a="wsback">返回</button></div>
+ <div class="tabs"><button class="${up?'on':''}" data-a="wsmode" data-v="up">升级</button><button class="${up?'':'on'}" data-a="wsmode" data-v="fuse">合成</button></div>
+ <p class="lede small">${up?'花费云晶给一张牌 +1 级。云晶只能从战斗中获得。':'三张同名、同品质的牌 → 同一张牌的更高品质版（主属性大幅提升，并解锁卡面上新的「质变」效果，如多一段攻击、无视格挡、额外能量）；三张同品质的不同牌 → 一张随机的更高品质牌：三张同类型就出同类型，类型混搭则随机任意类型。合成结果的等级落在三张牌等级的中位数到最高值之间：越接近中位数概率越大，最高值概率最小（半正态分布）。神话及以上的原生牌只能从奖励获得，合成出的高品质牌来自传说及以下的牌。'}</p>
+ <div class="grid3 wsgrid">${list.map(c=>{const s=WS.sel.includes(c.idx);return`<button class="cardbtn${s?' picked':''}" data-a="wspick" data-i="${c.idx}">${cardBig(c,up?`<span class="own num">${fmt(upCost(c))} 云晶</span>`:'')}</button>`}).join('')}</div>
+ <div class="wsbar">${fl?`<p class="note">${fl}</p>`:''}${bar}</div></main>`}
+function beastInfo(k){const d=FOES[k],a=(d.b-1)*100+1,z=Math.min(MAXF,d.b*100);
+ if(d.role==='f')return{floors:'第 999 层',L:[BAL.finL,BAL.finL],dk:BAL.finD};
+ if(d.role==='l')return{floors:`第 ${z} 层`,L:[z+BAL.lordL,z+BAL.lordL],dk:BAL.lordD};
+ if(d.role==='w')return{floors:`第 ${a+19}、${a+39}、${a+59}、${a+79} 层`,L:[a+19+BAL.wardL,a+79+BAL.wardL],dk:BAL.wardD};
+ if(d.role==='e')return{floors:`本云域每 5 层`,L:[a+4+BAL.eliteL,z-1+BAL.eliteL],dk:1};
+ return{floors:`第 ${a}–${z} 层`,L:[a,z],dk:1}}
+function beastBtn(k){const d=FOES[k],bi=beastInfo(k),x=foeHp(k,bi.L[0]),y=foeHp(k,bi.L[1]);return`<button class="beast" data-a="beast" data-v="${k}">${toonSVG(d.toon)}<b>${d.n}</b><small>${ROLE[d.role]} · 生命 ${x===y?fmt(x):fmt(x)+'–'+fmt(y)}</small></button>`}
+function rAtlas(){const cur=S.f,b0=biomeOf(cur),open=ABIO||b0;
+ const sec=b=>{const a=(b-1)*100+1,z=Math.min(MAXF,b*100),R=ROSTER[b],st=b<b0?'已穿越':b===b0?'当前所在':'未到达';
+  if(b!==open)return`<button class="tsec col" style="--tc:${BIOMES[b].c}" data-a="abio" data-v="${b}"><span class="tn">${b}</span><span class="ti"><b>${BIOMES[b].n}</b><small>第 ${a}–${z} 层 · ${st}</small></span><span class="tt">${[R.elite,R.warden,R.lord||'thunderlord'].map(k=>toonSVG(FOES[k].toon)).join('')}</span></button>`;
+  let cells='';for(let f=a;f<=z;f++){const ty=floorType(f)||'fight',lab={elite:'精',warden:'守',lord:'王',final:'雷'}[ty]||(f%10===1||f===cur?f:'');cells+=`<span class="cell c-${ty}${f<cur?' done':''}${f===cur?' now':''}">${lab}</span>`}
+  const ks=[...R.reg,R.elite,R.warden,R.lord||'thunderlord'];
+  return`<section class="tsec cur" style="--tc:${BIOMES[b].c}"><div class="thead"><p class="eyebrow">云域 ${b} · 第 ${a}–${z} 层 · ${st}</p><h3>${BIOMES[b].n}</h3><p class="tw">${BIOMES[b].w}</p></div>
+  <div class="cells">${cells}</div><div class="beasts">${ks.map(beastBtn).join('')}</div><p class="tlib"><span>本云域敌人招式</span>${libOf(b).map(id=>MOVES[id].n).join(' · ')}</p></section>`};
+ return hudPve()+`<main class="pane atlas"><div class="ahead"><div><p class="eyebrow">大地图</p><h2>航图</h2></div><button class="ghost" data-a="atlasback">返回</button></div>
+ <p class="lede">十个云域，每域 100 层（最后一域到第 999 层）。每 5 层精英、每 20 层守关、每 100 层领主。精英按“当前层 +10”的强度出场，所以第 5 层的精英与第 15 层的小怪同等强度。</p>
+ <div class="legend"><span class="cell c-fight">1</span>普通<span class="cell c-elite">精</span>精英<span class="cell c-warden">守</span>守关<span class="cell c-lord">王</span>领主<i class="rdot"></i>战后可进休整站</div>
+ ${Array.from({length:10},(_,i)=>sec(i+1)).join('')}</main>`}
+function rTitle(){const st=load(STATS)||{runs:0,wins:0,best:0},can=S&&!['dead','win'].includes(S.phase);
+ const parade=toonSVG(HERO)+['puff','fox','turtle','goldbolt'].map(k=>toonSVG(FOES[k].toon)).join('');
+ return`<main class="title"><div class="parade">${parade}</div><p class="eyebrow">单人卡牌 · 999 层爬升</p><h1>云层<span>之上</span></h1>
+ <p class="lede">穿过十个云域，一路爬到第 999 层的雷公。每 5 层精英，每 20 层守关，每 100 层领主。</p>
+ <div class="btns">${can?`<button class="primary" data-a="cont">继续航程 · 第 ${S.f} 层</button>`:''}
+ <button class="${can?'ghost':'primary'}" data-a="new">${can?(confirmNew?'再点一次：放弃当前航程并重开':'新航程'):'开始航程'}</button>
+ <button class="ghost" data-a="pvp">双人对战</button><button class="ghost" data-a="anim">动态背景：${Sky.on?'开（耗电略多）':'关'}</button><button class="ghost" data-a="music">背景音乐：${Music.on?'开':'关'}</button></div>
+ <p class="eyebrow">${(st.done||0)>=(st.mythNext||9)?'下一局神话牌有机会现身':st.mythNext?`再完成 ${st.mythNext-(st.done||0)} 局航程，神话牌有机会现身`:'每完成 3–5 局航程，神话牌有一次现身机会'}</p>
+ <dl class="stats"><div><dt>出发</dt><dd>${st.runs}</dd></div><div><dt>通关</dt><dd>${st.wins}</dd></div><div><dt>最高</dt><dd>第 ${st.best||0} 层</dd></div></dl>
+ <ul class="rules"><li>先点牌看效果，再点一次或点目标打出。每种牌每回合有出牌上限，牌组里同名牌也有持有上限（只算原始品质的那几张，合成后的高品质牌不占名额）。</li><li>敌人有物理攻击（攻）和魔法攻击（法）。格挡只挡物理，结界只挡魔法。部分敌人有物抗或魔抗。</li>
+ <li>战斗给经验和云晶：经验升级会加生命并给一次增幅选择；云晶在工坊里给牌升级。奇遇不给经验，每 5 层最多一次。</li><li>每张牌有品质和等级：云晶升等级；工坊里三张同名同品质的牌合成该牌的更高品质版，三张同品质的不同牌合成一张随机的更高品质牌（同类型出同类型，混搭出任意类型）；合成结果的等级在三张的中位数和最高值之间，偏向中位数。合成可一路升到神话之上的不朽、永恒、创世。</li>
+ <li>品质共十档：基础、普通、精良、稀有、史诗、传说、神话、不朽、永恒、创世。奖励里每局最多出现 3 张传说，神话每 3–5 局才可能掉落；合成不受这两条限制，不朽及以上只能靠合成得到。精英、守关、领主战后可进休整站（不计入层数）。每一步自动存档。</li></ul>
+ <footer class="credit"><span>作者：Claude &amp; 阿布</span><button data-a="about">免责声明</button></footer></main>`}
+function rEnd(){const won=S.phase==='win',b=biomeOf(S.f);return`<main class="title"><div class="parade">${toonSVG(HERO)}${toonSVG(won?FOES.thunderlord.toon:FOES[ROSTER[b].reg[0]].toon)}</div><p class="eyebrow">${won?'航程完成':'航程中断'}</p><h1>${won?'抵达<span>天穹</span>':'坠入<span>云海</span>'}</h1>
+ <p class="lede">${won?'雷公已被击退，999 层航程完成。':`止步于第 ${S.f} 层（云域 ${b} ${BIOMES[b].n}）。`}等级 Lv ${S.lvl}，最终牌组 ${S.deck.length} 张，最大生命 ${fmt(S.maxHp)}。</p>
+ <div class="btns"><button class="primary" data-a="new2">再飞一次</button><button class="ghost" data-a="home">回到首页</button></div></main>`}
+
+function rLobby(){const can=P&&P.mode==='hot'&&P.phase!=='over';
+ return`<main class="title"><div class="parade">${toonSVG(PTOON[0])}${toonSVG(PTOON[1])}</div><p class="eyebrow">双人对战</p><h1>同航<span>对决</span></h1>
+ <p class="lede">两人起始条件完全相同：生命 ${PVPHP}，同样的 10 张起始牌。先各自从同一个卡池轮选 ${DRAFT} 张，然后轮流出牌，先把对方打到 0 的人获胜。</p>
+ <div class="btns">${can?`<button class="primary" data-a="hotcont">继续同屏对局</button>`:''}<button class="${can?'ghost':'primary'}" data-a="hot">同屏对战（传递手机）</button><button class="ghost" data-a="net">无线联机 · 实验</button><button class="ghost" data-a="home">返回</button></div>
+ <ul class="rules"><li>先手第一回合少 1 点能量；后手第一回合多 1 点能量。物理伤害被格挡挡住，魔法伤害被结界挡住。</li><li>同屏模式每次换人都会出现遮挡页，把手机交给对方后再翻开。</li></ul>
+ <footer class="credit"><span>作者：Claude &amp; 阿布</span><button data-a="about">免责声明</button></footer></main>`}
+function rNet(){const fr=inFrame(),ok=typeof RTCPeerConnection!=='undefined';let body='';const n=NET;
+ if(!n||n.ui==='err'||n.ui==='lost')body=`${n&&n.err?`<p class="warn">${n.err}</p>`:''}${n&&n.ui==='lost'?'<p class="warn">连接已断开。</p>':''}<div class="btns"><button class="primary" data-a="nhost" ${ok?'':'disabled'}>创建房间</button><button class="ghost" data-a="njoinui" ${ok?'':'disabled'}>加入房间</button></div>`;
+ else if(n.ui==='wait')body=`<p class="lede">正在生成连接代码…</p>`;
+ else if(n.ui==='offer'||n.ui==='connecting')body=`<p class="eyebrow">第 1 步 · 把房间代码发给对方</p><textarea id="mycode" readonly>${n.code}</textarea><button class="ghost wide" data-a="copy">复制房间代码</button>
+  <p class="eyebrow">第 2 步 · 粘贴对方发回的回应代码</p><textarea id="peer" placeholder="YCS2:…"></textarea><button class="primary" data-a="nans">连接</button>${n.ui==='connecting'?'<p class="lede">连接中…</p>':''}${n.err?`<p class="warn">${n.err}</p>`:''}`;
+ else if(n.ui==='paste')body=`<p class="eyebrow">粘贴房主发来的房间代码</p><textarea id="peer" placeholder="YCS1:…"></textarea><button class="primary" data-a="njoin">生成回应代码</button>${n.err?`<p class="warn">${n.err}</p>`:''}`;
+ else if(n.ui==='answer')body=`<p class="eyebrow">把回应代码发回给房主</p><textarea id="mycode" readonly>${n.code}</textarea><button class="ghost wide" data-a="copy">复制回应代码</button><p class="lede">房主粘贴后会自动开始。</p>`;
+ return`<main class="pane"><p class="eyebrow">双人对战 · 无线联机（实验）</p><h2>两台手机直连</h2>
+ <p class="warn"><b>使用条件：</b>两台手机需连在同一个 Wi-Fi 或热点上（不需要外网）。代码可以用隔空投送（AirDrop）互传。网页无法使用蓝牙直连游戏；部分机上 Wi-Fi 会隔离乘客设备，这时连不上，请改用同屏对战。${fr?'<br><b>当前在预览页中打开，联机不可用。</b>请使用离线安装版。':''}${ok?'':'<br><b>当前浏览器不支持直连。</b>'}</p>
+ ${body}<button class="ghost wide" data-a="lobby">返回</button></main>`}
+function rDraft(seat){const s=P.seats[seat],done=s.picks>=DRAFT;
+ if(done)return`<main class="title"><div class="parade">${toonSVG(PTOON[seat])}</div><p class="eyebrow">${SEATS[seat]} · 选牌完成</p><h2>等待对手选完…</h2><p class="lede">你的牌组 ${s.deck.length} 张。</p><button class="ghost" data-a="pdeck">查看我的牌组</button></main>`;
+ return`<main class="pane"><p class="eyebrow">${SEATS[seat]} · 选牌 ${s.picks+1} / ${DRAFT}</p><h2>从同一卡池三选一</h2><p class="lede">对方看到的是同一个卡池抽出的不同组合。</p>
+ <div class="grid3">${s.offer.map(id=>`<button class="cardbtn" data-a="pick" data-v="${id}">${cardBig({id,lv:0})}</button>`).join('')}</div>
+ <button class="ghost wide" data-a="pick" data-v="">跳过这一轮</button><button class="ghost wide" data-a="pdeck">查看我的牌组 · ${s.deck.length} 张</button></main>`}
+function rCurtain(seat){return`<main class="title"><div class="parade">${toonSVG(PTOON[seat])}</div><p class="eyebrow">同屏对战 · ${P.phase==='draft'?'选牌阶段':'第 '+P.B.turn+' 回合'}</p><h1>轮到<span>${SEATS[seat]}</span></h1>
+ <p class="lede">请把手机交给${SEATS[seat]}。确认对方看不到屏幕后再翻开。</p><div class="btns"><button class="primary" data-a="curtain">我是${SEATS[seat]}，翻开</button><button class="ghost" data-a="pexit">${confirmExit?'确认退出':'退出对局'}</button></div></main>`}
+function rPvpOver(){const w=P.winner,h=P.B.f[w];const iWon=P.mode==='net'?w===mySeat:null;
+ return`<main class="title"><div class="parade">${toonSVG(PTOON[w])}</div><p class="eyebrow">对局结束 · 第 ${P.B.turn} 回合</p><h1>${iWon===null?SEATS[w]+'<span>获胜</span>':iWon?'你<span>赢了</span>':'对手<span>获胜</span>'}</h1>
+ <p class="lede">${SEATS[w]}剩余生命 ${h.hp}/${h.max}。</p><div class="btns"><button class="primary" data-a="prematch">再来一局</button><button class="ghost" data-a="plobby">返回</button></div></main>`}
+function rPvp(){if(pv==='net')return rNet();if(pv!=='game'||!P)return rLobby();
+ if(P.mode==='hot'&&P.curtain!=null&&P.phase!=='over')return rCurtain(P.curtain);
+ if(P.phase==='draft')return rDraft(P.mode==='hot'?P.dr:mySeat);
+ if(P.phase==='battle')return rBattle(viewSeat());return rPvpOver()}
+
+function rAbout(){return`<div class="modal" role="dialog" aria-modal="true"><div class="mbox"><div class="mhead"><b>关于与免责声明</b><button class="ghost" data-a="close">关闭</button></div>
+ <div class="mscroll about"><p><b>《云层之上》</b>　作者：Claude &amp; 阿布</p>
+ <p>本游戏是个人业余作品，免费提供，仅供娱乐和测试，不用于任何商业用途。游戏仍在测试阶段，规则、数值和存档格式可能随时调整，旧存档可能无法继续。</p>
+ <p>游戏中的角色、卡牌、事件与文字均为原创虚构，如与现实中的人物、作品或商标雷同，纯属巧合。Claude 是 Anthropic 开发的 AI 助手，本作品由作者借助 Claude 制作，并非 Anthropic 的官方产品，与其无任何官方关联。</p>
+ <p>游戏进度只保存在你本机的浏览器中，不会上传，也不收集任何个人信息；清除浏览器数据或更换设备会丢失存档。无线联机为实验功能，只在两台设备之间直接传输对局数据，不保证在所有网络环境下可用。</p>
+ <p>在航班上使用时，请遵守机组和航空公司关于电子设备的规定。本游戏按“现状”提供，作者不对因使用本游戏造成的任何直接或间接损失承担责任。</p></div></div></div>`}
+function rBeast(k){const d=FOES[k],bi=beastInfo(k),mt=moveTier(bi.L[1]),e={dm:dmOf(bi.L[1])*bi.dk*TN[mt]},hp1=foeHp(k,bi.L[0]),hp2=foeHp(k,bi.L[1]);
+ const _=0;const plays=d.role==='f'?3:(d.role==='w'||d.role==='l')?2:1,lib=libOf(mt),sig=d.sig.filter(id=>MOVES[id]);
+ const dm1=(dmOf(bi.L[0])*bi.dk*TN[moveTier(bi.L[0])]).toFixed(2),dm2=(dmOf(bi.L[1])*bi.dk*TN[mt]).toFixed(2);
+ return`<div class="modal" role="dialog" aria-modal="true"><div class="mbox"><div class="mhead"><b>${d.n}</b><button class="ghost" data-a="close">关闭</button></div>
+ <div class="mscroll" style="display:grid;gap:12px"><div class="finfo">${toonSVG(d.toon)}<div><p class="eyebrow">云域 ${d.b} ${BIOMES[d.b].n} · ${ROLE[d.role]}</p><p class="lede">${d.lore}</p></div></div>
+ <dl class="facts"><div><dt>出现</dt><dd>${bi.floors}</dd></div><div><dt>生命（单独出场）</dt><dd class="num">${hp1===hp2?fmt(hp1):fmt(hp1)+'–'+fmt(hp2)}</dd></div><div><dt>伤害倍率</dt><dd class="num">×${dm1}${dm1!==dm2?'–'+dm2:''}</dd></div><div><dt>卡牌池</dt><dd>${poolSize(d,mt)} 张 · 每回合出 ${plays} 张</dd></div><div><dt>抗性</dt><dd>${resChips(d.res)||'无'}</dd></div><div><dt>同场数量</dt><dd>${d.role==='r'?'1–5 只（多只时单只更弱）':'可能带随从'}</dd></div></dl>
+ ${sig.length?`<p class="eyebrow">招牌招式（一定在卡牌池里）</p><ul class="moves">${sig.map(id=>`<li><b>${MOVES[id].n}</b><span>${mdesc(MOVES[id],e)}</span></li>`).join('')}</ul>`:''}
+ <p class="eyebrow">其余牌从这些招式中随机抽取（按最高强度计）</p><ul class="moves">${lib.filter(id=>!sig.includes(id)).map(id=>`<li><b>${MOVES[id].n}</b><span>${mdesc(MOVES[id],e)}</span></li>`).join('')}</ul></div></div></div>`}
+function rModal(){if(M.mode==='about')return rAbout();if(M.mode==='beast')return rBeast(M.k);
+ if(M.mode==='foe'){const e=BB()&&BB().f[M.i];if(!e){M=null;return''}const d=FOES[e.k];
+  return`<div class="modal" role="dialog" aria-modal="true"><div class="mbox"><div class="mhead"><b>${e.name}</b><button class="ghost" data-a="close">关闭</button></div>
+  <div class="finfo">${toonSVG(e.toon)}<div><p class="eyebrow">云域 ${d.b} · ${ROLE[d.role]}</p><p class="lede">生命 ${fmt(e.hp)}/${fmt(e.max)} ${resChips(e.res)}<br>卡牌池 ${e.pool.length} 张 · 每回合打出 ${e.plays} 张</p></div></div>
+  <ul class="moves mscroll">${e.pool.map(id=>`<li><b>${MOVES[id].n}</b><span>${mdesc(MOVES[id],e)}</span></li>`).join('')}</ul></div></div>`}
+ return`<div class="modal" role="dialog" aria-modal="true"><div class="mbox"><div class="mhead"><b>${M.title}</b><button class="ghost" data-a="close">${M.mode==='view'?'关闭':'取消'}</button></div>
+ ${M.sub?`<p class="msub">${M.sub}</p>`:''}<div class="grid3">${M.cards.length?M.cards.map((c,k)=>M.mode==='view'?`<div>${cardBig(c)}</div>`:`<button class="cardbtn" data-a="mcard" data-i="${k}">${cardBig(c)}</button>`).join(''):'<p class="msub">空</p>'}</div></div></div>`}
+
+function render(){if(FAST){VQ=[];return}
+ Music.set(trackNow());Sky.set(screen==='pvp'?2:screen==='game'&&S?biomeOf(Math.max(1,S.f)):5);
+ const app=document.getElementById('app'),hEl=document.getElementById('hand'),sl=hEl?hEl.scrollLeft:0,pane=document.querySelector('.pane'),ps=pane?pane.scrollTop:0,key=screen+(S&&S.phase)+(WS?'ws':'')+(ATLAS?'at':'');let h;
+ if(screen==='pvp')h=rPvp();
+ else if(screen==='title'||!S)h=rTitle();
+ else if(WS&&S.phase!=='combat')h=rWorkshop();
+ else if(ATLAS&&S.phase!=='combat')h=rAtlas();
+ else switch(S.phase){case 'combat':h=rBattle(0);break;case 'reward':h=rReward();break;case 'boon':h=rBoon();break;case 'lvup':h=rLvUp();break;case 'restoffer':h=rRestOffer();break;case 'event':h=rEvent();break;case 'dead':case 'win':h=rEnd();break;default:h=rMap()}
+ if(M)h+=rModal();app.innerHTML=h;
+ const nh=document.getElementById('hand');if(nh)nh.scrollLeft=sl;
+ const np=document.querySelector('.pane');if(np&&render.k===key)np.scrollTop=ps;render.k=key;
+ flushVfx();
+ if(S&&screen==='game')store(SAVE,S);
+ if(P&&P.mode==='hot')store(PSAVE,P)}
+
+/* ---------- Input ---------- */
+function doPlay(hi,ti){if(screen==='pvp')return pvpAct({t:'play',hi,ti});CUR=S;if(playCard(0,hi,ti)){SEL=-1;pveAfter()}}
+function act(a,v,i,t){
+ CUR=screen==='pvp'?P:S;if(a!=='pexit')confirmExit=false;
+ switch(a){
+  case 'new':if(S&&!['dead','win'].includes(S.phase)&&!confirmNew){confirmNew=true;return render()}return newRun();
+  case 'new2':return newRun();
+  case 'cont':screen='game';confirmNew=false;CUR=S;render();if(S.cb&&S.cb.pending){busy=true;setTimeout(pveFoes,350)}return;
+  case 'home':if(busy)return;ATLAS=false;WS=null;screen='title';confirmNew=false;M=null;return render();
+  case 'node':return chooseNode(v);
+  case 'card':{const B=BB();if(busy||!B)return;const my=viewSeat();if(screen==='pvp'&&B.cur!==my)return;const h=B.f[my],c=h.hand[i];if(!c)return;const d=CARDS[c.id];
+   if(SEL!==i){SEL=i;return render()}
+   if(canPlay(h,c))return;const fo=foesOf(my);if(d.tg&&fo.length>1)return;return doPlay(i,d.tg?fo[0]:undefined)}
+  case 'foe':{const B=BB();if(!B)return;const my=viewSeat();
+   if(SEL>=0&&!busy){const c=B.f[my].hand[SEL];if(c&&CARDS[c.id].tg){if(screen==='pvp'&&B.cur!==my)return;return doPlay(SEL,i)}}
+   if(screen!=='pvp'){M={mode:'foe',i};render()}return}
+  case 'end':if(screen==='pvp')return pvpAct({t:'end'});return pveEndTurn();
+  case 'deck':{if(!S.cb){WS={mode:'up',sel:[]};ATLAS=false;return render()}const l=S.deck.map(c=>({...c}));sortCards(l);M={mode:'view',title:`牌组 · ${l.length} 张`,cards:l};return render()}
+  case 'ws':WS={mode:'up',sel:[]};ATLAS=false;return render();
+  case 'wsback':WS=null;return render();
+  case 'wsmode':WS.mode=v;WS.sel=[];return render();
+  case 'wspick':{if(WS.mode==='up'){WS.sel=WS.sel[0]===i?[]:[i]}else{const k=WS.sel.indexOf(i);if(k>=0)WS.sel.splice(k,1);else if(WS.sel.length<3)WS.sel.push(i)}return render()}
+  case 'wsup':return doUpgrade(WS.sel[0]);
+  case 'wsfuse':return doFusion(WS.sel);
+  case 'wsclear':WS.sel=[];return render();
+  case 'pdeck':{const l=P.seats[viewSeat()].deck.map(c=>({...c}));sortCards(l);M={mode:'view',title:`我的牌组 · ${l.length} 张`,cards:l};return render()}
+  case 'pile':{const B=BB();if(!B)return;const h=B.f[viewSeat()],l=h[v].map(c=>({...c}));sortCards(l);M={mode:'view',title:{draw:'抽牌堆',disc:'弃牌堆',exh:'已消耗'}[v]+` · ${l.length} 张`,sub:v==='draw'?'按品阶排列，不代表抽牌顺序':'',cards:l};return render()}
+  case 'close':M=null;return render();
+  case 'mcard':{const c=M&&M.cards[i];if(!c)return;const nmc=nm(c);
+   if(M.mode==='rm'){S.deck.splice(c.idx,1);S.note=`从牌组移除了「${nmc}」。`}
+   else if(M.mode==='dup'){S.deck.push({id:c.id,lv:0});S.note=`复制了「${CARDS[c.id].n}」（${RN[Math.max(0,CARDS[c.id].r)]}，初始等级）。`}
+   else if(M.mode==='altar'){const d=CARDS[c.id];let Q=Math.min(4,Math.max(1,qOf(c)+1));const rest=S.deck.filter((x,k)=>k!==c.idx);let cand=upTargets(Q,d.t,rest);if(!cand.length)cand=(POOL[Q]||POOL[1]).slice();
+    const id=pick(cand);S.deck.splice(c.idx,1);S.deck.push({id,lv:0,q:Q});if(Q===5)S.leg=(S.leg||0)+1;S.note=`献上「${nmc}」，换来「${CARDS[id].n}」（${RN[Q]}）。`}
+   M=null;return advance()}
+  case 'rew':{const c=S.rew[i];if(!c)return;S.deck.push({id:c.id,lv:c.lv});S.note=`「${nm(c)}」已加入牌组。`;return advance()}
+  case 'skip':if(S.phase==='reward'&&!S.rew.length&&S.rewCry){S.cry+=S.rewCry;S.rewCry=0}return advance();
+  case 'lvb':{const r=LVB[v].f();S.note=typeof r==='string'?r+'。':`${LVB[v].n}：已生效。`;return advance()}
+  case 'boon':{const r=BOSSB[v].f();S.note=typeof r==='string'?r+'。':`${BOSSB[v].n}：已生效。`;return advance()}
+  case 'rest_heal':S.hp=Math.min(S.maxHp,S.hp+Math.round(S.maxHp*.3));S.note='睡了一会儿，回复了生命。';return advance();
+  case 'rest_up':{const c=randomUp(1+Math.floor(S.f/150));S.note=`打磨完成：${c.map(x=>'「'+nm(x)+'」').join('')}。`;return advance()}
+  case 'rest_skip':S.note=null;return advance();
+  case 'atlas':ATLAS=true;WS=null;ABIO=0;M=null;return render();
+  case 'atlasback':ATLAS=false;return render();
+  case 'abio':ABIO=+v;return render();
+  case 'beast':M={mode:'beast',k:v};return render();
+  case 'anim':Sky.toggle(!Sky.on);return render();
+  case 'music':Music.toggle();return render();
+  case 'about':M={mode:'about'};return render();
+  case 'ev':return doEvent(v);
+  /* versus */
+  case 'pvp':screen='pvp';pv='lobby';M=null;return render();
+  case 'hot':netClose();newPvp('hot');pv='game';SEL=-1;return render();
+  case 'hotcont':CUR=P;pv='game';SEL=-1;return render();
+  case 'net':pv='net';return render();
+  case 'lobby':netClose();pv='lobby';return render();
+  case 'nhost':return netHost();
+  case 'njoinui':netClose();NET={role:'guest',ui:'paste',code:'',err:''};return render();
+  case 'njoin':{const tx=document.getElementById('peer');if(tx&&tx.value.trim())netJoin(tx.value);return}
+  case 'nans':{const tx=document.getElementById('peer');if(tx&&tx.value.trim())netAnswer(tx.value);return}
+  case 'copy':{const tx=document.getElementById('mycode');if(!tx)return;const sel=()=>{tx.focus();tx.select()};try{navigator.clipboard.writeText(tx.value).then(()=>{if(t)t.textContent='已复制'},sel)}catch(e){sel()}return}
+  case 'curtain':P.curtain=null;SEL=-1;return render();
+  case 'pick':return pvpAct({t:'pick',id:v||null});
+  case 'pexit':if(!confirmExit){confirmExit=true;return render()}confirmExit=false;if(P&&P.mode==='net'){netClose();P=null}else if(P&&P.phase==='over'){drop(PSAVE);P=null}pv='lobby';M=null;SEL=-1;return render();
+  case 'prematch':if(P.mode==='hot'){newPvp('hot');SEL=-1;return render()}return pvpAct({t:'rematch'});
+  case 'plobby':if(P&&P.mode==='net')netClose();if(P&&P.mode==='hot')drop(PSAVE);P=null;pv='lobby';return render();
+ }
+}
+document.addEventListener('click',ev=>{Music.unlock();const t=ev.target.closest('[data-a]');if(!t||t.disabled)return;act(t.dataset.a,t.dataset.v,t.dataset.i!=null?+t.dataset.i:null,t)});
+
+S=load(SAVE);if(S&&(S.v!==4||!S.deck))S=null;
+P=load(PSAVE);if(P&&(P.v!==4||P.mode!=='hot'))P=null;
+Sky.init();render();
+if(window.__YCS_TEST__)window.__YCS_TEST__({get S(){return S},get P(){return P},act,CARDS,MOVES,FOES,ROSTER,calc,sc,limOf,capOf,cost,upCost,fusionPlan,canPlay,foesOf,BAL,xpNeed,floorType,biomeOf,countOf:id=>countOf(id),get busy(){return busy},lvChange,qOf,desc,fuseCost,soloReward,capOf});
+})();
+
+</script>
+
+<script>
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body></html>
